@@ -92,8 +92,9 @@ static int readable(uint64_t a, uint64_t n) {
 // log, as logs/crash_<YYYYMMDD_HHMMSS>.dmp. Faults the runtime handles itself (write watch, thaw) never get here: this
 // is the unhandled-exception filter, the last one Windows calls.
 #include <windows.h>
-typedef BOOL (WINAPI *MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, int, void *, void *, void *);
-typedef struct { DWORD ThreadId; EXCEPTION_POINTERS *ExceptionPointers; BOOL ClientPointers; } CbMinidumpExceptionInfo;
+#include <dbghelp.h>   // only for its types (MINIDUMP_EXCEPTION_INFORMATION is packed to 4 bytes); the function is loaded at run time
+typedef BOOL (WINAPI *MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE, PMINIDUMP_EXCEPTION_INFORMATION,
+                                           PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
 
 static LONG WINAPI crash_filter(EXCEPTION_POINTERS *ep) {
     static volatile LONG once;
@@ -115,18 +116,27 @@ static LONG WINAPI crash_filter(EXCEPTION_POINTERS *ep) {
     char path[MAX_PATH + 64];
     snprintf(path, sizeof path, "%s\\crash_%04u%02u%02u_%02u%02u%02u.dmp", dir, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
     int wrote = 0;
+    DWORD why = 0;
     HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
     MiniDumpWriteDumpFn write_dump = dbghelp ? (MiniDumpWriteDumpFn)(void *)GetProcAddress(dbghelp, "MiniDumpWriteDump") : NULL;
     HANDLE f = write_dump ? CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL) : INVALID_HANDLE_VALUE;
     if (f != INVALID_HANDLE_VALUE) {
-        CbMinidumpExceptionInfo info = {GetCurrentThreadId(), ep, FALSE};
-        const int normal_with_threads = 0x00000000 | 0x00001000;   // MiniDumpNormal | MiniDumpWithThreadInfo
-        wrote = write_dump(GetCurrentProcess(), GetCurrentProcessId(), f, normal_with_threads, &info, NULL, NULL) != 0;
+        MINIDUMP_EXCEPTION_INFORMATION info = {GetCurrentThreadId(), ep, FALSE};
+        wrote = write_dump(GetCurrentProcess(), GetCurrentProcessId(), f, (MINIDUMP_TYPE)(MiniDumpNormal | MiniDumpWithThreadInfo),
+                           &info, NULL, NULL) != 0;
+        if (!wrote) why = GetLastError();
         CloseHandle(f);
+        if (!wrote) DeleteFileA(path);   // an empty file would only confuse a bug report
+    } else {
+        why = GetLastError();
     }
-    rt_log("crash: exception 0x%08lx at host 0x%llx%s%llx (thread %lu)%s%s", (unsigned long)er->ExceptionCode,
-           (unsigned long long)rip, guest ? ", game function 0x" : ", outside the game's code", guest ? (unsigned long long)guest : 0ULL,
-           GetCurrentThreadId(), wrote ? "; minidump " : "; no minidump could be written", wrote ? path : "");
+    char where[64];
+    if (guest) snprintf(where, sizeof where, "game function 0x%llx", (unsigned long long)guest);
+    else snprintf(where, sizeof where, "outside the game's code");
+    if (wrote) rt_log("crash: exception 0x%08lx at host 0x%llx, %s (thread %lu); minidump %s", (unsigned long)er->ExceptionCode,
+                      (unsigned long long)rip, where, GetCurrentThreadId(), path);
+    else rt_log("crash: exception 0x%08lx at host 0x%llx, %s (thread %lu); no minidump (error 0x%lx)", (unsigned long)er->ExceptionCode,
+                (unsigned long long)rip, where, GetCurrentThreadId(), (unsigned long)why);
     return EXCEPTION_CONTINUE_SEARCH;   // Windows then ends the process as before (and the launcher reports the exit code)
 }
 

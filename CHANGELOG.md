@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.12-win.3 — 2026-12-17
+
+- Crash minidumps now really are written: win.1 and win.2 left an empty `.dmp`, because the exception information
+  was handed to Windows in the wrong layout (found with `CB_CRASH_TEST=1`). The type now comes from `dbghelp.h`; if
+  Windows ever refuses, the log says why and no empty file is left. The log line no longer shows a stray `0` for
+  crashes outside the game's code.
+
 ## 1.0.12-win.2 — 2026-12-17
 
 - `CB_CRASH_TEST=1` crashes the game on purpose right after start-up, to check that the crash minidump is written.
