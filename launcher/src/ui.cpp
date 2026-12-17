@@ -689,7 +689,9 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
         p.x += 8 * s_;
         ImGui::SetCursorScreenPos(p);
         bool pressed = ImGui::InvisibleButton(id.c_str(), V(rw, rh), ImGuiButtonFlags_EnableNav) && !list_dragged_;
-        if (focus_take()) ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow()), GImGui->NavHighlightItemUnderNav = true;
+        bool take = list_focus_ && (entries_.empty() ? !e : e == &entries_[0]);
+        if (take) list_focus_ = false;
+        if (focus_take() || take) ImGui::SetFocusID(ImGui::GetItemID(), ImGui::GetCurrentWindow()), GImGui->NavHighlightItemUnderNav = true;
         if (!ImGui::IsItemVisible()) {   // scrolled out: don't draw it, or ask for its characters
             ImGui::SetCursorScreenPos(V(p.x - 8 * s_, p.y + rh + 4 * s_));
             return pressed;
@@ -732,7 +734,8 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
     ImGui::EndChild();
     ImGui::PopStyleVar(3);
     ImGui::PopStyleColor(5);
-    if (!go.empty()) list_dir(go), request_focus();
+    // not request_focus(): "System picker…" is drawn next and would take it before the new list is on screen
+    if (!go.empty()) list_dir(go), list_focus_ = true;
     // actions
     float bh = 62 * s_, by = mx.y - pad - bh + 6 * s_;
     if (system_picker_available() &&
