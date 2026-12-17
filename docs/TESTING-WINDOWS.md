@@ -21,6 +21,17 @@ Boot: title screen at 1920x1080, correct.
 | Juicy Jungle level | normal | 4 min | 16.67 ms (60 fps) | 19.9 ms | no crash, correct picture |
 | Donkey Kong Island 1st level | normal | 4 min | 16.67 ms (60 fps) | 20.0 ms | no crash, correct picture |
 
+### With this fork's own build (1.0.12-win.3, from GitHub)
+
+Fresh install, copy check, Prepare (5 min 45 s), then:
+
+| Test | Result |
+|---|---|
+| `CB_CRASH_TEST=1` (crash on purpose) | `logs/crash_<date>_<time>.dmp` written (54 KB, valid `MDMP`), log line names the fault. win.1/win.2 wrote an empty file: fixed in win.3 |
+| Autumn Heights 1st level, 3 min | 16.67 ms (60 fps), worst 1% 20.2 ms, no crash |
+| Autumn Heights boss, 3 min | 16.67 ms (60 fps), worst 1% 20.2 ms, no crash |
+| Save backup | `backups/dkctf/<time>/` made at each start, newest 10 kept |
+
 ## Donkey Kong Country Returns HD
 
 Not yet tested here: this PC's copy is being extracted again (NSTool 1.9.2 can't read Returns HD's compressed data,
