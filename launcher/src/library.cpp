@@ -2,6 +2,7 @@
 #include "library.h"
 #include "relocate.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <cstring>
@@ -283,6 +284,23 @@ void Library::set_build(Game &g, const std::string &dir) {
     refresh(g);
 }
 
+// Country-Box Windows: before every start, the save (profile/) and settings (mp4.ini) are copied to
+// backups/<game>/<time>/, and only the newest 10 are kept. A crash during a save can't take the only copy with it.
+void Library::backup_saves(const Game &g, const std::string &stamp) {
+    std::error_code ec;
+    const fs::path from = fs::path(g.build_dir);
+    if (!fs::is_directory(from / "profile", ec)) return;
+    const fs::path root = fs::path(home_) / "backups" / g.id, to = root / stamp;
+    fs::create_directories(to, ec);
+    fs::copy(from / "profile", to / "profile", fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    if (fs::is_regular_file(from / "mp4.ini", ec)) fs::copy_file(from / "mp4.ini", to / "mp4.ini", fs::copy_options::overwrite_existing, ec);
+    std::vector<fs::path> all;
+    for (auto it = fs::directory_iterator(root, ec); !ec && it != fs::directory_iterator(); it.increment(ec))
+        if (it->is_directory(ec)) all.push_back(it->path());
+    std::sort(all.begin(), all.end());   // the names are times, so they sort oldest first
+    for (size_t i = 0; i + 10 < all.size(); i++) fs::remove_all(all[i], ec);
+}
+
 bool Library::play(Game &g, std::string *err) {
     refresh(g);
     if (g.pid > 0) return fail(err, "The game is already running.");
@@ -294,6 +312,7 @@ bool Library::play(Game &g, std::string *err) {
     time_t now = time(nullptr);
     strftime(t, sizeof t, "%Y%m%d-%H%M%S", localtime(&now));
     g.log = home_ + "/logs/" + g.id + "-" + t + ".log";
+    backup_saves(g, t);
     g.pid = proc_spawn({g.exe, "--exefs", g.copy + "/exefs", "--romfs", g.copy + "/romfs", "--profile",
                         g.build_dir + "/profile"},
                        g.build_dir, g.log);

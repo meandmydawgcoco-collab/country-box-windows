@@ -63,6 +63,7 @@ public:
 
     // PLAY: starts the build with the checked copy. false with err set when it can't.
     bool play(Game &g, std::string *err);
+    void backup_saves(const Game &g, const std::string &stamp);   // Country-Box Windows: newest 10 copies of the save
     // Polls running games; true when one ended since the last call.
     bool poll_running();
     bool any_running() const;

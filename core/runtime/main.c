@@ -87,8 +87,55 @@ static int readable(uint64_t a, uint64_t n) {
 }
 
 #ifdef _WIN32
+// Country-Box Windows: a crash leaves a minidump (thread stacks and registers only: no game memory, textures or files)
+// and one log line naming the fault and, when it is in lifted code, the game's own function. The dump goes next to the
+// log, as logs/crash_<YYYYMMDD_HHMMSS>.dmp. Faults the runtime handles itself (write watch, thaw) never get here: this
+// is the unhandled-exception filter, the last one Windows calls.
+#include <windows.h>
+typedef BOOL (WINAPI *MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, int, void *, void *, void *);
+typedef struct { DWORD ThreadId; EXCEPTION_POINTERS *ExceptionPointers; BOOL ClientPointers; } CbMinidumpExceptionInfo;
+
+static LONG WINAPI crash_filter(EXCEPTION_POINTERS *ep) {
+    static volatile LONG once;
+    if (InterlockedExchange(&once, 1)) return EXCEPTION_CONTINUE_SEARCH;
+    const EXCEPTION_RECORD *er = ep->ExceptionRecord;
+    uintptr_t rip = (uintptr_t)er->ExceptionAddress;
+    uint64_t guest = lifted_function(rip);
+    char dir[MAX_PATH] = "logs";
+    const char *log = rt_log_path();
+    if (log && strlen(log) < sizeof dir) {
+        strcpy(dir, log);
+        char *slash = strrchr(dir, '\\'), *fwd = strrchr(dir, '/');
+        if (fwd > slash) slash = fwd;
+        if (slash) *slash = 0; else strcpy(dir, ".");
+    }
+    CreateDirectoryA(dir, NULL);
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    char path[MAX_PATH + 64];
+    snprintf(path, sizeof path, "%s\\crash_%04u%02u%02u_%02u%02u%02u.dmp", dir, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    int wrote = 0;
+    HMODULE dbghelp = LoadLibraryA("dbghelp.dll");
+    MiniDumpWriteDumpFn write_dump = dbghelp ? (MiniDumpWriteDumpFn)(void *)GetProcAddress(dbghelp, "MiniDumpWriteDump") : NULL;
+    HANDLE f = write_dump ? CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL) : INVALID_HANDLE_VALUE;
+    if (f != INVALID_HANDLE_VALUE) {
+        CbMinidumpExceptionInfo info = {GetCurrentThreadId(), ep, FALSE};
+        const int normal_with_threads = 0x00000000 | 0x00001000;   // MiniDumpNormal | MiniDumpWithThreadInfo
+        wrote = write_dump(GetCurrentProcess(), GetCurrentProcessId(), f, normal_with_threads, &info, NULL, NULL) != 0;
+        CloseHandle(f);
+    }
+    rt_log("crash: exception 0x%08lx at host 0x%llx%s%llx (thread %lu)%s%s", (unsigned long)er->ExceptionCode,
+           (unsigned long long)rip, guest ? ", game function 0x" : ", outside the game's code", guest ? (unsigned long long)guest : 0ULL,
+           GetCurrentThreadId(), wrote ? "; minidump " : "; no minidump could be written", wrote ? path : "");
+    return EXCEPTION_CONTINUE_SEARCH;   // Windows then ends the process as before (and the launcher reports the exit code)
+}
+
 void rt_crash_thread_init(void) {}
-static void crash_install(void) {}
+static void crash_install(void) {
+    const char *off = getenv("CB_NO_MINIDUMP");
+    if (off && *off && *off != '0') return;
+    SetUnhandledExceptionFilter(crash_filter);
+}
 #else
 // The executable's own mapped image (its PT_LOAD segments), found once at start-up: a fault inside it is ours to report,
 // one in a driver or system library is left to the default action (a core dump for the system's crash collector).
