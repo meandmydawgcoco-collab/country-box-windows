@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.12-win.2 — 2026-12-17
+
+- `CB_CRASH_TEST=1` crashes the game on purpose right after start-up, to check that the crash minidump is written.
+- Tested: Tropical Freeze 1.0.2 on Windows 11, eight levels (every world's first level, a boss, mine cart, Rambi, rocket
+  barrel, underwater), 4 minutes each with the traversal bot: 60 fps in every one (16.67 ms average, worst 1% about
+  20 ms), no crashes, correct rendering. See [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md).
+
 ## 1.0.12-win.1 — 2026-12-17
 
 **Country-Box Windows** is a Windows-focused fork of [zWalt01/Country-Box](https://github.com/zWalt01/Country-Box)

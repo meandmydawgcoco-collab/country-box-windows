@@ -135,6 +135,8 @@ static void crash_install(void) {
     const char *off = getenv("CB_NO_MINIDUMP");
     if (off && *off && *off != '0') return;
     SetUnhandledExceptionFilter(crash_filter);
+    const char *test = getenv("CB_CRASH_TEST");   // a deliberate crash, to check that the minidump is written
+    if (test && *test == '1') { rt_log("crash: CB_CRASH_TEST=1, crashing on purpose"); *(volatile int *)(uintptr_t)8 = 1; }
 }
 #else
 // The executable's own mapped image (its PT_LOAD segments), found once at start-up: a fault inside it is ours to report,
