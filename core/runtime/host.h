@@ -330,6 +330,9 @@ void rt_parse_trace(void);                         // MP4_TRACE and MP4_BREAK_AT
 void rt_boot_event(const char *what, Cpu *c, const char *detail);   // checkpoint log; "nvn" ends --boot
 void rt_boot(void);
 void rt_breaks_resolve(void);                              // Country-Box: rt_base.c, after ldr_load (MP4_BREAK_AT)
+void dkcr_remaster_init(uint64_t main_base);
+int dkcr_in_level(void);    // dkcr_tools.c: 1 while a level is being played
+void dkcr_warp_poll(void);   // dkcr_tools.c: CB_WARP when a new game picks its first level               // Country-Box Windows: dkcr_remaster.c (gameplay options)
 void dkcr_tools_init(void);                                 // Country-Box: dkcr_tools.c, after ldr_load
 int dktf_tools_frame(uint64_t frame);                       // Country-Box: ov_dktf.c (CB_TF_WARP run, CB_TF_MEASURE); 1 ends the run
 void dktf_tools_init(void);                                 // Country-Box: ov_dktf.c (CB_TF_TRACE), after ldr_load

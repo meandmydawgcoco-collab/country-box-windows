@@ -1,6 +1,8 @@
 // From totk-pc-recomp runtime/shaders/fsr_rcas.comp @ c944f9f94520874f2a669add30dd08d29ee9f7b5 (MIT, Copyright (c) 2026 Valiantsin Dzerakh), copied unchanged.
 // AMD FidelityFX Super Resolution 1 robust contrast-adaptive sharpening (RCAS) of the EASU result
 // (runtime/vk_fsr.c). ffx/ffx_a.h and ffx/ffx_fsr1.h are AMD's headers, unmodified (MIT, ffx/LICENSE.txt).
+// Country-Box Windows: the pass also applies the colour setting (MP4_COLOR, vk_fsr.c), and can run with the
+// sharpening off so the colour setting works at any sharpness.
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
@@ -11,7 +13,36 @@ layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D dst;
 
 layout(push_constant) uniform Params {
     vec4 size;   // width, height, sharpness in stops (0 = most), unused
+    vec4 look;   // colour preset (0 game, 1 warm, 2 vivid, 3 protanopia, 4 deuteranopia, 5 tritanopia), sharpen (0/1)
 } pc;
+
+// Colour presets work in linear light (the values here are sRGB-encoded, vk_fsr.c says why).
+vec3 to_linear(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
+vec3 to_encoded(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
+vec3 saturate_by(vec3 c, float s) { float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); return mix(vec3(y), c, s); }
+// Colour-blind correction (daltonization, Fidaner et al.): simulate what the eye loses in LMS space, then move that
+// difference into the colours it can still tell apart.
+vec3 daltonize(vec3 rgb, int kind) {
+    const mat3 to_lms = mat3(17.8824, 3.45565, 0.0299566, 43.5161, 27.1554, 0.184309, 4.11935, 3.86714, 1.46709);
+    const mat3 to_rgb = mat3(0.0809444479, -0.0102485335, -0.000365296938, -0.130504409, 0.0540193266, -0.00412161469,
+                             0.116721066, -0.113614708, 0.693511405);
+    mat3 sim = kind == 3 ? mat3(0.0, 0.0, 0.0, 2.02344, 1.0, 0.0, -2.52581, 0.0, 1.0)      // protanopia (no L)
+             : kind == 4 ? mat3(1.0, 0.494207, 0.0, 0.0, 0.0, 0.0, 0.0, 1.24827, 1.0)      // deuteranopia (no M)
+                         : mat3(1.0, 0.0, -0.395913, 0.0, 1.0, 0.801109, 0.0, 0.0, 0.0);   // tritanopia (no S)
+    vec3 seen = to_rgb * (sim * (to_lms * rgb));
+    vec3 err = rgb - seen;
+    vec3 shift = vec3(0.0, err.r * 0.7 + err.g, err.r * 0.7 + err.b);
+    return clamp(rgb + shift, 0.0, 1.0);
+}
+vec3 look(vec3 c) {
+    int mode = int(pc.look.x + 0.5);
+    if (mode == 0) return c;
+    vec3 l = to_linear(c);
+    if (mode == 1) l = saturate_by(l * vec3(1.06, 1.0, 0.88), 1.05);              // warm: the Wii's softer, warmer light
+    else if (mode == 2) l = saturate_by(l, 1.25) * 1.03;                          // vivid: richer colour
+    else l = daltonize(l, mode);
+    return to_encoded(l);
+}
 
 #define A_GPU 1
 #define A_GLSL 1
@@ -24,8 +55,9 @@ void FsrRcasInputF(inout AF1 r, inout AF1 g, inout AF1 b) {}
 void put(AU2 p, AU4 con) {
     if (p.x >= uint(pc.size.x) || p.y >= uint(pc.size.y)) return;
     AF3 c;
-    FsrRcasF(c.r, c.g, c.b, p, con);
-    imageStore(dst, ivec2(p), vec4(c, 1.0));
+    if (pc.look.y > 0.5) FsrRcasF(c.r, c.g, c.b, p, con);
+    else c = texelFetch(src, ivec2(p), 0).rgb;
+    imageStore(dst, ivec2(p), vec4(look(c), 1.0));
 }
 
 void main() {

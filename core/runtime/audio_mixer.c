@@ -90,6 +90,17 @@ static float host_volume(void) {
     v = (float)((pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100);
     return v;
 }
+// Country-Box Windows: MP4_MUTE_UNFOCUSED (on by default) silences the game while its window is in the background,
+// as most PC games do. The game itself is told it lost focus (gfx_window.c focus_changed) and pauses; this keeps the
+// music from playing on behind another window. Render thread only.
+int gfx_window_focused(void);
+static float focus_gain(void) {
+    static int mute = 1;
+    static unsigned seen = ~0u;
+    unsigned ver = cfg_version();
+    if (ver != seen) seen = ver, mute = cfg_bool("MP4_MUTE_UNFOCUSED");
+    return mute && !gfx_window_focused() ? 0.0f : 1.0f;
+}
 static unsigned audio_revision(const AudioRenderer *r) { unsigned byte = r->revision >> 24; return byte >= '0' ? byte - '0' : 0; }
 static void report_once(Mixer *m, unsigned bit, const char *msg, int value) {
     if (m->reported & (1u << bit)) return;
@@ -946,7 +957,7 @@ void audio_mixer_render(AudioRenderer *r, double seconds) {
     float *lr=m->output_scratch;
     memset(lr, 0, sizeof(float) * 2 * (size_t)frames);
     if (sink && sink->input_count >= 1 && sink->input_count <= 6) {
-        const float gain = host_volume() * atomic_load(&device_volume) * (r->mixes[0].in_use ? r->mixes[0].volume : 1.0f);
+        const float gain = host_volume() * focus_gain() * atomic_load(&device_volume) * (r->mixes[0].in_use ? r->mixes[0].volume : 1.0f);
         const float *ch[6] = {0};
         for (uint32_t c = 0; c < sink->input_count; c++) if (sink->inputs[c] >= 0 && sink->inputs[c] < m->nbuf) ch[c] = mixbuf(m, sink->inputs[c]);
         for (int k = 0; k < frames; k++) {

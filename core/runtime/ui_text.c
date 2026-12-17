@@ -97,6 +97,13 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_MODE_DOCKED] = "Docked", [UI_MENU_MODE_HANDHELD] = "Handheld",
 
     [UI_MENU_VOLUME] = "Volume", [UI_MENU_VOLUME_DESC] = "Master volume of the game.",
+    [UI_SET_MUTE_UNFOCUSED] = "Mute in background",
+    [UI_SET_MUTE_UNFOCUSED_DESC] = "Silences the game while another window is in front.",
+    [UI_SET_COLOR] = "Colour", [UI_SET_COLOR_DESC] = "A look for the picture, or a correction for colour blindness. "
+        "Warm is closer to the Wii's lighting, Vivid has richer colour.",
+    [UI_SET_COLOR_GAME] = "Game", [UI_SET_COLOR_WARM] = "Warm", [UI_SET_COLOR_VIVID] = "Vivid",
+    [UI_SET_COLOR_PROTANOPIA] = "Protanopia", [UI_SET_COLOR_DEUTERANOPIA] = "Deuteranopia",
+    [UI_SET_COLOR_TRITANOPIA] = "Tritanopia",
 
     [UI_MENU_MOTION] = "Motion controls", [UI_MENU_MOTION_DESC] = "Aiming with the controller's gyroscope.",
     [UI_MENU_RUMBLE_STRENGTH] = "Vibration strength",
@@ -264,6 +271,14 @@ static const char *const text_en[UI_TEXT_COUNT] = {
 
     [UI_SET_GROUP_VIDEO] = "Video", [UI_SET_GROUP_SOUND] = "Sound", [UI_SET_GROUP_CONTROLS] = "Controls",
     [UI_SET_GROUP_INTERFACE] = "Interface",
+    [UI_SET_GROUP_GAME] = "Game",
+    [UI_SET_GAME_NONE] = "No gameplay options for this game yet.",
+    [UI_SET_INFINITE_LIVES] = "Infinite lives",
+    [UI_SET_INFINITE_LIVES_DESC] = "Losing a Kong costs no red balloon, so there is no Game Over.",
+    [UI_SET_SHAKE] = "Screen shake",
+    [UI_SET_SHAKE_DESC] = "How strongly the camera shakes (ground pounds, bosses, explosions). 0 % turns it off.",
+    [UI_SET_RESTART_KEY] = "Instant restart",
+    [UI_SET_RESTART_KEY_DESC] = "Backspace, or both stick clicks on a controller, restarts the level at once.",
     [UI_SET_DISPLAY_MODE] = "Display mode",
     [UI_SET_DISPLAY_MODE_DESC] = "Windowed, or borderless fullscreen over the whole display. F11 switches.",
     [UI_SET_MODE_WINDOWED] = "Windowed", [UI_SET_MODE_BORDERLESS] = "Borderless fullscreen",
@@ -366,6 +381,13 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_MODE_DOCKED] = "В док-станции", [UI_MENU_MODE_HANDHELD] = "Портативный",
 
     [UI_MENU_VOLUME] = "Громкость", [UI_MENU_VOLUME_DESC] = "Общая громкость игры.",
+    [UI_SET_MUTE_UNFOCUSED] = "Без звука в фоне",
+    [UI_SET_MUTE_UNFOCUSED_DESC] = "Выключает звук игры, пока впереди другое окно.",
+    [UI_SET_COLOR] = "Цвет", [UI_SET_COLOR_DESC] = "Оттенок картинки или коррекция для дальтонизма. "
+        "«Тёплый» ближе к освещению Wii, «Яркий» насыщеннее.",
+    [UI_SET_COLOR_GAME] = "Игра", [UI_SET_COLOR_WARM] = "Тёплый", [UI_SET_COLOR_VIVID] = "Яркий",
+    [UI_SET_COLOR_PROTANOPIA] = "Протанопия", [UI_SET_COLOR_DEUTERANOPIA] = "Дейтеранопия",
+    [UI_SET_COLOR_TRITANOPIA] = "Тританопия",
 
     [UI_MENU_MOTION] = "Управление движением", [UI_MENU_MOTION_DESC] = "Прицеливание гироскопом контроллера.",
     [UI_MENU_RUMBLE_STRENGTH] = "Сила вибрации",
@@ -539,6 +561,14 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
 
     [UI_SET_GROUP_VIDEO] = "Видео", [UI_SET_GROUP_SOUND] = "Звук", [UI_SET_GROUP_CONTROLS] = "Управление",
     [UI_SET_GROUP_INTERFACE] = "Интерфейс",
+    [UI_SET_GROUP_GAME] = "Игра",
+    [UI_SET_GAME_NONE] = "Для этой игры пока нет игровых настроек.",
+    [UI_SET_INFINITE_LIVES] = "Бесконечные жизни",
+    [UI_SET_INFINITE_LIVES_DESC] = "Потеря Конга не стоит красного шарика, конца игры нет.",
+    [UI_SET_SHAKE] = "Тряска экрана",
+    [UI_SET_SHAKE_DESC] = "Сила тряски камеры (удары, боссы, взрывы). 0 % выключает её.",
+    [UI_SET_RESTART_KEY] = "Быстрый перезапуск",
+    [UI_SET_RESTART_KEY_DESC] = "Backspace или оба нажатия стиков на контроллере сразу перезапускают уровень.",
     [UI_SET_DISPLAY_MODE] = "Режим экрана",
     [UI_SET_DISPLAY_MODE_DESC] = "В окне или во весь экран без рамки. F11 переключает.",
     [UI_SET_MODE_WINDOWED] = "В окне", [UI_SET_MODE_BORDERLESS] = "Во весь экран без рамки",

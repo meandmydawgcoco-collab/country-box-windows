@@ -327,7 +327,7 @@ extern "C" void menu_vk_release(void) {
 // MP4_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (MP4_ prefix
 // optional) at that presented frame; changes live settings with no input, menu open or not. mp4.ini is written only by
 // the pseudo-key SAVE=1 (cfg_save, as a row change does; a failed write shows the menu's save note).
-enum { TAB_SCREEN, TAB_SOUND, TAB_CONTROLS, TAB_MENU, TAB_ADVANCED, TAB_QUIT, TAB_COUNT };   // Country-Box: no Game tab
+enum { TAB_SCREEN, TAB_SOUND, TAB_CONTROLS, TAB_GAME, TAB_MENU, TAB_ADVANCED, TAB_QUIT, TAB_COUNT };   // Country-Box Windows: Game tab (dkcr_remaster.c)
 enum { TEST_PAGE_FRAMES = 30, TEST_SETS = 16 };
 struct TestSet { uint64_t frame; char key[64], value[64]; };
 static struct {
@@ -549,6 +549,17 @@ static void tab_controls(float scale) {
     binds_after_page();
 }
 
+// Country-Box Windows: the gameplay options (dkcr_remaster.c); a game without any says so
+static void tab_game(float scale) {
+    opt_begin("##game", scale);
+    bool any = false;
+    for (int i = 0; settings_row(i); i++)
+        if (!strcmp(settings_row(i)->group, "game")) any = true;
+    if (any) model_rows("game");
+    else ImGui::TextWrapped("%s", menu_text(UI_SET_GAME_NONE));
+    opt_end();
+}
+
 static void tab_menu(float scale) {
     opt_begin("##menu", scale);
     model_rows("interface");
@@ -755,7 +766,7 @@ static void tab_quit(float scale) {
 }
 
 static const UiTextId kTabNames[TAB_COUNT] = {UI_SET_GROUP_VIDEO, UI_SET_GROUP_SOUND, UI_SET_GROUP_CONTROLS,
-                                              UI_SET_GROUP_INTERFACE, UI_MENU_TAB_ADVANCED, UI_MENU_QUIT};
+                                              UI_SET_GROUP_GAME, UI_SET_GROUP_INTERFACE, UI_MENU_TAB_ADVANCED, UI_MENU_QUIT};
 static int g_tab;               // the tab shown
 static int g_tab_request = -1;  // select this tab at the next layout; -1 none
 static int g_focus_page = -1;   // this tab's first row takes the cursor once it is shown; -1 none
@@ -805,6 +816,7 @@ static void layout_menu(uint32_t w, uint32_t h, float scale) {
             case TAB_SCREEN: tab_screen(scale); break;
             case TAB_SOUND: tab_sound(scale); break;
             case TAB_CONTROLS: tab_controls(scale); break;
+            case TAB_GAME: tab_game(scale); break;
             case TAB_MENU: tab_menu(scale); break;
             case TAB_ADVANCED: tab_advanced(scale); break;
             case TAB_QUIT: tab_quit(scale); break;

@@ -818,14 +818,18 @@ static int blocked(int32_t *flag, uint64_t buttons) {
     return k && !(k == 2 && !buttons && plat_atomic_cas(flag, 0, 2) == 2);
 }
 
+static uint64_t g_last_buttons;   // Country-Box Windows: what input_poll last gave the game (input_last_buttons)
 void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry) {
     poll_merged(buttons, lx, ly, rx, ry);
     int text = blocked(&g_block, *buttons), menu = blocked(&g_menu, *buttons);
     if (text || menu) {
         *buttons = 0; *lx = *ly = *rx = *ry = 0;
     }
+    __atomic_store_n(&g_last_buttons, *buttons, __ATOMIC_RELAXED);
     res_scan_input((*buttons >> B_ZL) & 1u);
 }
+
+uint64_t input_last_buttons(void) { return __atomic_load_n(&g_last_buttons, __ATOMIC_RELAXED); }
 
 // ---- Country-Box co-op: a second gamepad as player 2 (ov_input.c reports it as controller id 1, full-key). Buttons
 // and sticks only, with player 1's layout, bindings and dead zone; no keyboard, rumble or motion.

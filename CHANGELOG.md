@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.12-win.4 — 2026-12-17
+
+New options from the fork's remaster list (status of every item: [docs/REMASTER.md](docs/REMASTER.md)). Each is in
+the in-game menu and the launcher, stored in `mp4.ini`, and applies at once.
+
+- **Colour** (Screen tab, both games): Warm, Vivid, and colour-blind correction for protanopia, deuteranopia and
+  tritanopia. It works on the finished picture, in the same pass as the FSR sharpening.
+- **Mute in background** (Sound tab, both games, on by default): no sound while the game window isn't in front.
+- **Game tab** in the in-game menu, with three Returns HD 1.1.0 options:
+  - **Infinite lives**: losing a Kong takes no balloon, so no Game Over.
+  - **Screen shake**: 0–100 % (0 turns it off).
+  - **Instant restart**: Backspace, or both stick clicks, restarts the level (the game's own retry).
+- Test tools: the level warp (`CB_WARP`) now also works from a new game on an empty save (the first level starts
+  through the load screen, not the island map), and `core/tools/sweep.py --menu-script FILE` takes the menu presses
+  from a file.
+
 ## 1.0.12-win.3 — 2026-12-17
 
 - Crash minidumps now really are written: win.1 and win.2 left an empty `.dmp`, because the exception information

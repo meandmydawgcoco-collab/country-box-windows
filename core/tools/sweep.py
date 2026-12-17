@@ -355,6 +355,9 @@ def main():
     ap.add_argument('--seconds', type=int, default=480, help='time limit of a run (world clock, from the first present)')
     ap.add_argument('--no-perf-trace', action='store_true', help='without MP4_TRACE=perf (no replay/GPU ms)')
     ap.add_argument('--shots', type=int, default=20, help='seconds between screenshots (0: none)')
+    ap.add_argument('--menu-script', default='',
+                    help='Country-Box Windows: the menu presses from this file instead of the built-in ones (an input '
+                         'script, @<ms> <button> <hold ms> per line), e.g. a new game from an empty save')
     ap.add_argument('--resume', action='store_true', help='skip levels whose run.log already has a result')
     ap.add_argument('--report-only', action='store_true', help='rebuild the report from the existing run.log files')
     ap.add_argument('--stall', type=int, default=180, help='kill a run whose log stops growing for this many s (a hang)')
@@ -385,7 +388,8 @@ def main():
     script = os.path.join(a.out, 'menus.txt')
     with open(script, 'w') as f:   # @<ms> times scaled for a slower boot
         f.write(re.sub(r'^@(\d+)', lambda m: '@%d' % round(int(m.group(1)) * a.menu_scale),
-                       TF_MENU_SCRIPT if game == 'dktf' else MENU_SCRIPT, flags=re.M))
+                       _read(a.menu_script) if a.menu_script else TF_MENU_SCRIPT if game == 'dktf' else MENU_SCRIPT,
+                       flags=re.M))
     levels, kind_of = (tf_levels(a, wrap), tf_kind) if game == 'dktf' else (returns_levels(a, wrap), kind)
     want = levels
     if a.levels:

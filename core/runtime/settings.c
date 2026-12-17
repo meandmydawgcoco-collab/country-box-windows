@@ -73,6 +73,11 @@ static const SettingOption o_pad_layout[] = {
     OPT("auto", "auto", UI_MENU_PAD_LAYOUT_AUTO), OPT("nintendo", "nintendo", UI_MENU_PAD_LAYOUT_NINTENDO),
     OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS),
 };
+static const SettingOption o_color[] = {   // Country-Box Windows: vk_fsr.c, shaders/fsr_rcas.comp
+    OPT("game", "game", UI_SET_COLOR_GAME), OPT("warm", "warm", UI_SET_COLOR_WARM), OPT("vivid", "vivid", UI_SET_COLOR_VIVID),
+    OPT("protanopia", "protanopia", UI_SET_COLOR_PROTANOPIA), OPT("deuteranopia", "deuteranopia", UI_SET_COLOR_DEUTERANOPIA),
+    OPT("tritanopia", "tritanopia", UI_SET_COLOR_TRITANOPIA),
+};
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_menu_lang[] = {
     OPT("auto", "", UI_MENU_MENU_LANG_AUTO), OPT("en", "en", UI_MENU_LANGNAME_EN), OPT("ru", "ru", UI_MENU_LANGNAME_RU),
@@ -93,15 +98,20 @@ static SettingRow rows[] = {
     {"video.aspect", "MP4_ASPECT", "video", R, CHOICE(o_aspect_r), "fit", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", TF, CHOICE(o_aspect), "fit", NULL, NULL, NA},
     {"video.anisotropy", "MP4_ANISOTROPY", "video", ALL, CHOICE(o_anisotropy), "game", NULL, NULL, NA},
+    {"video.color", "MP4_COLOR", "video", ALL, CHOICE(o_color), "game", NULL, NULL, NA},
     {"video.vsync", "MP4_VK_PRESENT", "video", ALL, CHOICE(o_vsync), "mailbox", NULL, NULL, NA},
     {"video.refresh", "MP4_REFRESH", "video", ALL, CHOICE(o_refresh), "60", NULL, NULL, NA},
     {"video.perf_overlay", "MP4_PERF_OVERLAY", "video", ALL, CHOICE(o_perf), "off", NULL, NULL, NA},
     {"sound.volume", "MP4_VOLUME", "sound", ALL, RANGE(0, 100, 5, "%"), "100", NULL, NULL, NA},
+    {"sound.mute_unfocused", "MP4_MUTE_UNFOCUSED", "sound", ALL, CHOICE(o_on_off), "on", NULL, NULL, NA},
     {"controls.pad_layout", "MP4_PAD_LAYOUT", "controls", ALL, CHOICE(o_pad_layout), "auto", NULL, NULL, NA},
     {"controls.rumble_strength", "MP4_RUMBLE_STRENGTH", "controls", ALL, RANGE(0, 300, 10, "%"), "130", NULL, NULL, NA},
     {"controls.rumble_curve", "MP4_RUMBLE_CURVE", "controls", ALL, RANGE(0.2f, 1.5f, 0.05f, ""), "0.6", NULL, NULL, NA},
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
+    {"game.infinite_lives", "MP4_INFINITE_LIVES", "game", R, CHOICE(o_on_off), "off", NULL, NULL, NA},
+    {"game.shake", "MP4_SHAKE", "game", R, RANGE(0, 100, 10, "%"), "100", NULL, NULL, NA},
+    {"game.restart_key", "MP4_RESTART_KEY", "game", R, CHOICE(o_on_off), "on", NULL, NULL, NA},
     {"interface.menu_language", "MP4_MENU_LANG", "interface", ALL, CHOICE(o_menu_lang), "auto", NULL, NULL, NA},
 };
 
@@ -111,13 +121,15 @@ static const UiTextId row_text[][2] = {
     {UI_SET_RENDER_RES, UI_SET_RENDER_RES_DESC}, {UI_MENU_RENDER_SCALE, UI_SET_RENDER_SCALE_DESC},
     {UI_MENU_UPSCALER, UI_SET_UPSCALER_DESC}, {UI_MENU_SHARPNESS, UI_SET_SHARPNESS_DESC},
     {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC}, {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC},
-    {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC},
+    {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC}, {UI_SET_COLOR, UI_SET_COLOR_DESC},
     {UI_SET_VSYNC, UI_SET_VSYNC_DESC}, {UI_SET_REFRESH, UI_SET_REFRESH_DESC},
     {UI_MENU_PERF_OVERLAY, UI_MENU_PERF_OVERLAY_DESC},
-    {UI_MENU_VOLUME, UI_MENU_VOLUME_DESC},
+    {UI_MENU_VOLUME, UI_MENU_VOLUME_DESC}, {UI_SET_MUTE_UNFOCUSED, UI_SET_MUTE_UNFOCUSED_DESC},
     {UI_MENU_PAD_LAYOUT, UI_MENU_PAD_LAYOUT_DESC}, {UI_MENU_RUMBLE_STRENGTH, UI_MENU_RUMBLE_STRENGTH_DESC},
     {UI_MENU_RUMBLE_CURVE, UI_MENU_RUMBLE_CURVE_DESC}, {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
+    {UI_SET_INFINITE_LIVES, UI_SET_INFINITE_LIVES_DESC}, {UI_SET_SHAKE, UI_SET_SHAKE_DESC},
+    {UI_SET_RESTART_KEY, UI_SET_RESTART_KEY_DESC},
     {UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC},
 };
 _Static_assert(sizeof row_text / sizeof *row_text == sizeof rows / sizeof *rows, "a row without its texts");
@@ -131,11 +143,14 @@ static const struct { const char *key, *text; } shorts[] = {
     {"video.render_resolution=1280x720", "720P"}, {"video.render_scale", "3D SCALE"}, {"video.upscaler", "SCALING"},
     {"video.upscaler=fsr", "FSR 1"}, {"video.upscaler=bilinear", "BASIC"}, {"video.sharpness", "SHARPEN"},
     {"video.aspect", "SHAPE"}, {"video.aspect=fit", "BARS"}, {"video.aspect=stretch", "FILL"}, {"video.aspect=native", "16:10"},
-    {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.vsync", "VSYNC"},
+    {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.color", "COLOUR"},
+    {"video.color=game", "GAME"}, {"video.color=warm", "WARM"}, {"video.color=vivid", "VIVID"},
+    {"video.color=protanopia", "PROT"}, {"video.color=deuteranopia", "DEUT"}, {"video.color=tritanopia", "TRIT"}, {"video.vsync", "VSYNC"},
     {"video.vsync=mailbox", "FAST"}, {"video.vsync=fifo", "ON"}, {"video.vsync=immediate", "OFF"},
     {"video.refresh", "REFRESH"}, {"video.refresh=60", "60 HZ"}, {"video.refresh=90", "90 HZ"},
     {"video.refresh=variable", "VRR"}, {"video.perf_overlay", "OVERLAY"}, {"video.perf_overlay=off", "OFF"},
-    {"video.perf_overlay=fps", "FPS"}, {"video.perf_overlay=full", "FULL"}, {"sound.volume", "VOLUME"},
+    {"video.perf_overlay=fps", "FPS"}, {"video.perf_overlay=full", "FULL"}, {"sound.volume", "VOLUME"}, {"sound.mute_unfocused", "BG MUTE"}, {"game.infinite_lives", "LIVES"},
+    {"game.shake", "SHAKE"}, {"game.restart_key", "RESTART"},
     {"controls.pad_layout", "BUTTONS"}, {"controls.pad_layout=auto", "AUTO"}, {"controls.pad_layout=nintendo", "SWITCH"},
     {"controls.pad_layout=xbox", "XBOX"}, {"controls.pad_layout=xbox_prompts", "XBOX+"},
     {"controls.rumble_strength", "RUMBLE"}, {"controls.rumble_curve", "CURVE"},
@@ -162,7 +177,7 @@ const char *settings_short_value(const SettingRow *r, const SettingOption *o) {
 }
 
 static const struct { const char *id; UiTextId label; } groups[] = {
-    {"video", UI_SET_GROUP_VIDEO}, {"sound", UI_SET_GROUP_SOUND}, {"controls", UI_SET_GROUP_CONTROLS},
+    {"video", UI_SET_GROUP_VIDEO}, {"sound", UI_SET_GROUP_SOUND}, {"controls", UI_SET_GROUP_CONTROLS}, {"game", UI_SET_GROUP_GAME},
     {"interface", UI_SET_GROUP_INTERFACE},
 };
 

@@ -94,6 +94,15 @@ static uint64_t rdp(uint64_t a) {   // a pointer field: 0 unless plausible
 }
 
 // The level table: *n entries, NULL before the game built it.
+static uint64_t levels_quiet(int *n) {   // Country-Box Windows: levels() without its log line
+    uint64_t slot = rd64(g_main + OFF_MAIN_CLASS), cls = plausible(slot) ? slot : 0;
+    uint64_t statics = cls && rd32(cls + CLASS_CCTOR_DONE) ? rdp(cls + CLASS_STATICS) : 0;
+    uint64_t inst = rdp(statics + MAIN_INSTANCE), common = rdp(inst + MAIN_COMMON_DATA), list = rdp(common + COMMON_LEVELS);
+    if (!list) return 0;
+    *n = (int)rd32(list + LIST_SIZE);
+    return rdp(list + LIST_ITEMS);
+}
+
 static uint64_t levels(int *n) {
     uint64_t slot = rd64(g_main + OFF_MAIN_CLASS), cls = plausible(slot) ? slot : 0;
     uint64_t statics = cls && rd32(cls + CLASS_CCTOR_DONE) ? rdp(cls + CLASS_STATICS) : 0;
@@ -146,6 +155,7 @@ static uint64_t level_wanted(uint64_t items, int n) {
     return 0;
 }
 
+static volatile int g_warp_armed;   // Country-Box Windows: dkcr_warp_poll
 static int hook_tie_wipe(Cpu *c, void *arg) {
     (void)c, (void)arg;
     int n = 0;
@@ -153,6 +163,7 @@ static int hook_tie_wipe(Cpu *c, void *arg) {
     uint64_t gcls = rdp(g_main + OFF_GLOBALS_CLASS);
     uint64_t state = rdp(rdp(gcls + CLASS_STATICS) + GLOBALS_GAME_STATE);
     if (!items || !state) {
+        if (arg) return 0;   // dkcr_warp_poll: the game has not made them yet
         rt_log("warp: LoadSceneTieWipe without a level table or game state (Globals class %#llx, game state %#llx)",
                (unsigned long long)gcls, (unsigned long long)state);
         return 0;
@@ -182,11 +193,44 @@ static int hook_tie_wipe(Cpu *c, void *arg) {
         rt_log("warp: the map launched %s (WorldID %d); loading %s (WorldID %d, hash %08x) instead", was, from_id, name,
                (int32_t)rd32(to + LEVEL_WORLD_ID), hash);
         g_state = state, g_target = hash;
-        input_script_end();   // the menus are done: what the script still holds would play in the level
+        // the menus are done: what the script still holds would play in the level (Country-Box Windows:
+        // CB_WARP_KEEP_SCRIPT=1 keeps it, for a script that plays the level too)
+        if (!getenv("CB_WARP_KEEP_SCRIPT")) input_script_end();
         level_run_warped(name, (int32_t)rd32(to + LEVEL_WORLD_ID), play_time());
     }
     rt_entry_hook_set(g_main + OFF_LOAD_SCENE_TIE_WIPE, NULL, NULL);   // once
+    g_warp_armed = 0;
     return 0;
+}
+
+// Country-Box Windows: 1 while the game's current world is a level (not the title, the island map or the load
+// screen), for dkcr_remaster.c's instant restart.
+int dkcr_in_level(void) {
+    int n = 0;
+    uint64_t items = levels_quiet(&n);
+    uint64_t gcls = rdp(g_main + OFF_GLOBALS_CLASS);
+    uint64_t state = rdp(rdp(gcls + CLASS_STATICS) + GLOBALS_GAME_STATE);
+    if (!items || !state) return 0;
+    uint64_t lv = level_by_hash(items, n, rd32(state + GAME_STATE_CURRENT));
+    int32_t id = lv ? (int32_t)rd32(lv + LEVEL_WORLD_ID) : -1;
+    return lv && id != WORLD_FRONTEND && id != WORLD_ISLANDMAP;
+}
+
+// Country-Box Windows: a new game starts 1-1 from the front end through the load screen (WorldID 9), without the
+// island map, and sets the level through no function a hook can take (MP4_BREAK_AT on the world-id setters and
+// SceneLoader's loads: none runs). dkcr_remaster.c calls this from every script-object update while the warp is
+// armed: the first time the desired world is a level, it warps as LoadSceneTieWipe does, so a sweep can start from
+// an empty save. Returns HD 1.1.0 only (the build the remaster hooks run on).
+void dkcr_warp_poll(void) {
+    if (!g_warp_armed) return;
+    uint64_t gcls = rdp(g_main + OFF_GLOBALS_CLASS);
+    uint64_t state = rdp(rdp(gcls + CLASS_STATICS) + GLOBALS_GAME_STATE);
+    if (!state) return;
+    static uint32_t seen;   // the desired world last looked at: the level table is read only when it changes
+    uint32_t desired = rd32(state + GAME_STATE_DESIRED);
+    if (desired == seen) return;
+    seen = desired;
+    hook_tie_wipe(NULL, (void *)1);
 }
 
 static int hook_level_summary(Cpu *c, void *arg) {
@@ -252,12 +296,14 @@ void dkcr_tools_init(void) {
         if (!strcmp(ldr_module(i)->name, "main")) g_main = ldr_module(i)->base;
     if (!g_main) return;
     dkcr_options_init(g_main);   // the PC settings in the game's Options screen (dkcr_options.c)
+    dkcr_remaster_init(g_main);  // Country-Box Windows: infinite lives, shake, instant restart (dkcr_remaster.c)
     // Every hook below is at a Returns HD address: another game (Tropical Freeze shares CB_LAUNCH_MODE) gets none.
     if (rt_program_id() != 0x01009D901BC56000ull || !dkcr_off_or_null()) return;
     const char *w = getenv("CB_WARP");
     if (w && *w) {
         g_warp = w;
         rt_entry_hook_set(g_main + OFF_LOAD_SCENE_TIE_WIPE, hook_tie_wipe, NULL);
+        g_warp_armed = 1;
         rt_entry_hook_set(g_main + OFF_START_LEVEL_SUMMARY, hook_level_summary, NULL);
         rt_log("warp: CB_WARP=%s armed (applies at the first level the island map launches)", w);
     }

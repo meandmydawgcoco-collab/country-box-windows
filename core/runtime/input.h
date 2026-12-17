@@ -8,6 +8,9 @@
 // Down=15) and the stick directions (StickLLeft..Down 16-19, StickRLeft..Down 20-23, derived from the sticks).
 // Sticks are -32767..32767, up is +y. MP4_INPUT=none reports no input. Callable from any thread.
 void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
+// Country-Box Windows: the buttons input_poll last gave the game (gamepad, keyboard bindings and MP4_INPUT_SCRIPT;
+// 0 while the menu or a text entry blocks them). Any thread; no side effects (dkcr_remaster.c: instant restart).
+uint64_t input_last_buttons(void);
 // The same for host UI (the text entry): never blocked. input_block(1) while a text entry is open: input_poll then
 // reports nothing; input_block(0) when it closes: nothing until all buttons and stick directions are released.
 void input_poll_ui(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);

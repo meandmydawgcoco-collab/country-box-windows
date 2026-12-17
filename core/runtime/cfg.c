@@ -41,7 +41,7 @@ static const char *const known[] = {
     "BIND_LSTICK_RIGHT", "BIND_LSTICK_UP", "BIND_MINUS",
     "BIND_PLUS", "BIND_R", "BIND_RCLICK", "BIND_RIGHT", "BIND_RSTICK_DOWN", "BIND_RSTICK_LEFT", "BIND_RSTICK_RIGHT", "BIND_RSTICK_UP",
     "BIND_SKIP", "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
-    "BIND_ZL", "BIND_ZR", "AUDIO_AUX", "BLOCK_VIEWS_3D", "BREAK_AT", "BREAK_BRIEF", "BREAK_COUNT", "BREAK_FOLLOW", "BREAK_WATCH", "CLOTH_REALTIME", "CORE_DIAG", "CRIT", "CRIT_OUT", "DEPTH_CLAMP", "DESC_TEMPLATE", "DUMP", "DUMP_BUF", "DUMP_DIR", "DUMP_DRAWS", "DUMP_LOG", "DUMP_VB", "DUMP_WHEN", "DUMP_XFB_PROBE",
+    "BIND_ZL", "BIND_ZR", "AUDIO_AUX", "COLOR", "MUTE_UNFOCUSED", "INFINITE_LIVES", "SHAKE", "RESTART_KEY", "BLOCK_VIEWS_3D", "BREAK_AT", "BREAK_BRIEF", "BREAK_COUNT", "BREAK_FOLLOW", "BREAK_WATCH", "CLOTH_REALTIME", "CORE_DIAG", "CRIT", "CRIT_OUT", "DEPTH_CLAMP", "DESC_TEMPLATE", "DUMP", "DUMP_BUF", "DUMP_DIR", "DUMP_DRAWS", "DUMP_LOG", "DUMP_VB", "DUMP_WHEN", "DUMP_XFB_PROBE",
     "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES", "FLIGHT_SPIKE_MS",
     "FLIGHT_THUMBS", "FPS60", "FPS_LIMIT", "FREEZE_IDLE", "FREE_CORES", "NO_WRITE_WATCH", "FULLSCREEN", "GPL", "GPL_DRAW_BUILD", "GPL_LOG", "GPU", "GPU_AHEAD", "GPU_DELAY", "LOD_MAX", "SPARSE_TILES", "DUMP_VPOOL", "FRONT_FLIP", "XFB_LOG",
     "GPU_INDEX", "GPU_NAME", "HIGHFPS_FIX", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LIB_PREBUILD",
@@ -67,7 +67,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"GPU_INDEX", "display"}, {"OUTPUT_RES", "display"}, {"RENDER_SCALE", "display"}, {"UPSCALER", "display"},
     {"SHARPNESS", "display"}, {"ASPECT", "display"}, {"ANISOTROPY", "display"},
     {"MENU_LANG", "language"}, {"LANG", "language"}, {"OPERATION_MODE", "language"},
-    {"VOLUME", "audio"},
+    {"VOLUME", "audio"}, {"MUTE_UNFOCUSED", "audio"}, {"INFINITE_LIVES", "game"}, {"SHAKE", "game"}, {"RESTART_KEY", "game"}, {"COLOR", "display"},
     {"MOTION", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"},
     {"PAD_LAYOUT", "input"}, {"STICK_DEADZONE", "input"}, {"MOUSE_SENS", "input"}, {"INPUT_RECORD", "input"},
     {"BIND_A", "input"}, {"BIND_B", "input"}, {"BIND_X", "input"}, {"BIND_Y", "input"}, {"BIND_LCLICK", "input"},
@@ -100,7 +100,9 @@ static const CfgMeta metas[] = {
     {"PERF_OVERLAY", "off", "off|fps|full", LIVE},
     {"OUTPUT_RES", "1920x1080", NULL, RESTART}, {"RENDER_SCALE", "game", "game|50|67|75|100|125|150|200", RESTART},
     {"UPSCALER", "fsr", "fsr|bilinear", LIVE}, {"SHARPNESS", "80", "0..100", LIVE},
-    {"ASPECT", "fit", "fit|stretch|native", LIVE}, {"ANISOTROPY", "game", "game|2|4|8|16", RESTART},
+    {"ASPECT", "fit", "fit|stretch|native", LIVE},
+    {"ANISOTROPY", "game", "game|2|4|8|16", RESTART},
+    {"COLOR", "game", "game|warm|vivid|protanopia|deuteranopia|tritanopia", LIVE},   // Country-Box Windows: vk_fsr.c
     // Game
     {"FPS_LIMIT", "60", "30|60|90|120|144|display", LIVE}, {"FPS60", "1", "0|1", LIVE},
     {"REFRESH", "60", "60|90|variable", LIVE},   // Country-Box: settings.c video.refresh
@@ -109,11 +111,13 @@ static const CfgMeta metas[] = {
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", RESTART},
     // Sound, Controls, Menu
-    {"VOLUME", "100", "0..100", LIVE},
+    {"VOLUME", "100", "0..100", LIVE}, {"MUTE_UNFOCUSED", "1", "0|1", LIVE},   // Country-Box Windows: audio_mixer.c
     {"MOTION", "1", "0|1", LIVE}, {"RUMBLE_STRENGTH", "130", "0..300", LIVE}, {"RUMBLE_CURVE", "0.6", "0.2..1.5", LIVE},
     {"RUMBLE_TRIGGERS", "0", "0|1", LIVE}, {"PAD_LAYOUT", "auto", "auto|nintendo|xbox|xbox_prompts", LIVE},
     {"STICK_DEADZONE", "8", "0..50", LIVE}, {"MOUSE_SENS", "1", "0..10", LIVE},
     {"MENU_LANG", "", "en|ru", LIVE},
+    // Country-Box Windows: Returns HD gameplay options (dkcr_remaster.c)
+    {"INFINITE_LIVES", "0", "0|1", LIVE}, {"SHAKE", "100", "0..100", LIVE}, {"RESTART_KEY", "1", "0|1", LIVE},
     // Advanced: scheduling
     {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "0", "0|1", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART}, {"NO_WRITE_WATCH", "0", "0|1", RESTART},

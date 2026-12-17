@@ -160,6 +160,15 @@ static void bind_pass(VkCommandBuffer cb, VkPipeline p, VkImageView in, VkImageV
     vkCmdPushConstants(cb, F.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, 32, pc);
 }
 
+// MP4_COLOR as the shader's number (shaders/fsr_rcas.comp look()): 0 the game's own colours
+static int color_mode(void) {
+    static const char *const names[] = {"game", "warm", "vivid", "protanopia", "deuteranopia", "tritanopia"};
+    const char *v = cfg_value("MP4_COLOR");
+    for (int i = 1; i < (int)(sizeof names / sizeof *names); i++)
+        if (v && !strcmp(v, names[i])) return i;
+    return 0;
+}
+
 int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],
                   VkImage dst, const int out[4]) {
     int cw = crop[2], ch = crop[3];
@@ -173,7 +182,11 @@ int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, 
     // 1280x800, 1.11x in one axis) turns edges into steps, which looked blocky next to the bilinear blit (seen on
     // the Deck, 2026-11-15).
     int up = dw * 4 >= (uint32_t)cw * 5 || dh * 4 >= (uint32_t)ch * 5, same = dw == (uint32_t)cw && dh == (uint32_t)ch;
-    if (strcmp(cfg_value("MP4_UPSCALER"), "fsr") || !(up || (same && sharp > 0)) || !fmt) return 0;
+    // Country-Box Windows: MP4_COLOR (a look or a colour-blind correction) is applied by the RCAS pass, so a preset
+    // runs this path even with the bilinear upscaler or no sharpening (at 1:1 or larger; a smaller window keeps
+    // the game's colours)
+    int color = color_mode();
+    if ((strcmp(cfg_value("MP4_UPSCALER"), "fsr") && !color) || !(up || (same && (sharp > 0 || color))) || !fmt) return 0;
     VkCtx *c = vk_ctx();
     if (!F.tried) init(c);
     if (!F.ok || !ensure_images(c, dw, dh)) return 0;
@@ -205,10 +218,10 @@ int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, 
     bind_pass(cb, F.easu, F.src_view[slot], F.view[0], easu);
     vkCmdDispatch(cb, gx, gy, 1);
     int last = 0;
-    if (sharp > 0) {
+    if (sharp > 0 || color) {
         barrier(cb, F.img[0], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, CS, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
                 CS, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
-        float rcas[8] = {(float)dw, (float)dh, (float)(100 - sharp) / 50.0f, 0, 0, 0, 0, 0};
+        float rcas[8] = {(float)dw, (float)dh, (float)(100 - sharp) / 50.0f, 0, (float)color, sharp > 0 ? 1.0f : 0.0f, 0, 0};
         bind_pass(cb, F.rcas, F.view[0], F.view[1], rcas);
         vkCmdDispatch(cb, gx, gy, 1);
         last = 1;
