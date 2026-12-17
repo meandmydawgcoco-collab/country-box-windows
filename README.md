@@ -1,6 +1,13 @@
 <div align="center">
 
-# Country-Box
+# Country-Box Windows
+
+> **This is a Windows-focused fork of [zWalt01/Country-Box](https://github.com/zWalt01/Country-Box)**, by
+> meandmydawgcoco-collab, made with Claude (Anthropic) through Claude Code. The port itself, and all credit for it,
+> belongs to zWalt01 and Country-Box's contributors (MIT). This fork merges Windows fixes that are still waiting as
+> upstream pull requests, and adds crash minidumps, save backups and more: see [CHANGELOG.md](CHANGELOG.md) and
+> [docs/WINDOWS-FORK.md](docs/WINDOWS-FORK.md). Fixes that help everyone are offered back upstream.
+> **Bring your own game:** you need your own extracted copy (`exefs/` + `romfs/`); nothing from the games is included.
 
 **Native Linux, Steam Deck and Windows ports of *Donkey Kong Country Returns HD* and *Donkey Kong Country: Tropical Freeze*,
 built on your machine from your own copy.**
