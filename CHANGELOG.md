@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.12-win.1 — 2026-12-17
+
+**Country-Box Windows** is a Windows-focused fork of [zWalt01/Country-Box](https://github.com/zWalt01/Country-Box)
+(MIT). All credit for the port itself goes to zWalt01 and its contributors; this fork collects Windows fixes and adds
+the extras below. Bring your own game: you need your own extracted copy (`exefs/` and `romfs/`), nothing else is
+included or downloaded.
+
+### Windows fixes (from upstream pull requests by llethas, not yet in a Country-Box release)
+
+- Prepare no longer fails when Cisco's OpenH264 download hits `CERTIFICATE_VERIFY_FAILED`: it falls back to
+  Windows' own `curl.exe`, and the SHA-256 check is unchanged (#62, upstream issue #83).
+- Prepare no longer runs out of memory on 16 GB PCs: the RAM limit per build job is respected (#78, issue #75).
+- The launcher no longer crashes on "Add your copy" when a folder name has characters outside Latin and Cyrillic
+  (#77, issue #74).
+- Movie playback: the compatibility `codec_api.h` matches OpenH264's (#80).
+- Controller: the cursor stays in the folder list (#71). Documentation up to 1.0.12 (#70).
+
+### New in this fork
+
+- **Crash minidumps on Windows.** The game had no crash handler on Windows. A crash now writes
+  `logs/crash_<date>_<time>.dmp` (thread stacks and registers only: no game memory or files) and a log line naming the
+  fault and the game function it was in. `CB_NO_MINIDUMP=1` turns it off.
+- **Save backups.** Before every start the save (`profile/`) and settings (`mp4.ini`) are copied to
+  `backups/<game>/<time>/`; the newest 10 are kept.
+
 ## 1.0.12 — 2026-12-12
 
 ### 🙏 Sorry, Windows players
