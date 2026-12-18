@@ -99,6 +99,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_VOLUME] = "Volume", [UI_MENU_VOLUME_DESC] = "Master volume of the game.",
     [UI_SET_MUTE_UNFOCUSED] = "Mute in background",
     [UI_SET_MUTE_UNFOCUSED_DESC] = "Silences the game while another window is in front.",
+    [UI_SET_SPEAKERS] = "Speakers", [UI_SET_SPEAKERS_DESC] = "Stereo, or the game's own 5.1 surround mix for a 5.1 "
+    "speaker set or AV receiver. Auto uses 5.1 when the PC's sound output has 6 or more channels. Takes effect when "
+    "the game is started again.",
+    [UI_SET_SPEAKERS_AUTO] = "Auto", [UI_SET_SPEAKERS_STEREO] = "Stereo", [UI_SET_SPEAKERS_SURROUND] = "5.1",
     [UI_SET_COLOR] = "Colour", [UI_SET_COLOR_DESC] = "A look for the picture, or a correction for colour blindness. "
         "Warm is closer to the Wii's lighting, Vivid has richer colour.",
     [UI_SET_COLOR_GAME] = "Game", [UI_SET_COLOR_WARM] = "Warm", [UI_SET_COLOR_VIVID] = "Vivid",
@@ -383,6 +387,10 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_VOLUME] = "Громкость", [UI_MENU_VOLUME_DESC] = "Общая громкость игры.",
     [UI_SET_MUTE_UNFOCUSED] = "Без звука в фоне",
     [UI_SET_MUTE_UNFOCUSED_DESC] = "Выключает звук игры, пока впереди другое окно.",
+    [UI_SET_SPEAKERS] = "Динамики", [UI_SET_SPEAKERS_DESC] = "Стерео или объёмный звук 5.1 самой игры, для "
+    "акустики 5.1 или AV-ресивера. «Авто» включает 5.1, когда у звукового выхода компьютера 6 и больше каналов. "
+    "Действует после перезапуска игры.",
+    [UI_SET_SPEAKERS_AUTO] = "Авто", [UI_SET_SPEAKERS_STEREO] = "Стерео", [UI_SET_SPEAKERS_SURROUND] = "5.1",
     [UI_SET_COLOR] = "Цвет", [UI_SET_COLOR_DESC] = "Оттенок картинки или коррекция для дальтонизма. "
         "«Тёплый» ближе к освещению Wii, «Яркий» насыщеннее.",
     [UI_SET_COLOR_GAME] = "Игра", [UI_SET_COLOR_WARM] = "Тёплый", [UI_SET_COLOR_VIVID] = "Яркий",

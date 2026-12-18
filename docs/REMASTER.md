@@ -40,6 +40,7 @@ on a gamepad) and from the launcher, and applies at once unless it says otherwis
 | :--- | :--- | :--- |
 | Volume | Done (upstream) | Sound tab |
 | **Mute while the window is in the background** | **Done in this fork** (on by default) | Sound → Mute in background |
+| **5.1 surround sound** | **Done in this fork** (Auto: 5.1 when the PC's output has 6+ channels) | Sound → Speakers |
 | Pause when the window is in the background | Done (upstream): the game is told it lost focus | |
 | Tropical Freeze Time Trial audio guard | Not yet | |
 | Custom music packs | Not yet | |

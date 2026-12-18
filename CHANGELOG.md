@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.12-win.5 — 2026-12-17
+
+- **5.1 surround sound** (reported in RecompLauncher): Tropical Freeze makes its own 5.1 mix, but the port always folded
+  it down to stereo and told the game the PC had two speakers. A new **Speakers** option (Sound tab, both games:
+  Auto, Stereo, 5.1) sends all six channels to a 5.1 speaker set or AV receiver. Auto picks 5.1 when the PC's sound
+  output has 6 or more channels, so a receiver set up as 5.1 or 7.1 in Windows gets it without changing anything.
+  Stored in `mp4.ini` as `AUDIO_CHANNELS`; it applies the next time the game starts.
+- Tested: Tropical Freeze 1.0.2 forced to 5.1 opens a 5.1 output and the game's own mix goes out in six channels;
+  forced to stereo it plays as before. Not tested on real 5.1 speakers here.
+
 ## 1.0.12-win.4 — 2026-12-17
 
 New options from the fork's remaster list (status of every item: [docs/REMASTER.md](docs/REMASTER.md)). Each is in
