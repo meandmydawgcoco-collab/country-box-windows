@@ -132,6 +132,10 @@ static int host_channels(void) {
     return n;
 }
 
+// The same answer for audout.c: Returns HD plays through an audio out opened with the default channel count and mixes
+// for what GetAudioOutChannelCount says, so it gets 5.1 the same way Tropical Freeze does.
+int audio_host_channels(void) { return host_channels(); }
+
 // ---- output: SDL3 audio stream fed from the ring
 // How much audio the output waits for before it starts, and again after an underrun: MP4_AUDIO_PREFILL_MS rounded up
 // to whole 5 ms render blocks. Returns -1 for a value outside 0..500 ms.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.12-win.6 — 2026-12-18
+
+- **5.1 in Returns HD** (#2): Returns HD's engine only makes a stereo mix (it opens its sound output with two channels,
+  on the console too), so with **Speakers** set to 5.1 it stayed on the front pair. Its stereo is now spread over all six
+  speakers: the fronts as they are, the centre and rears from them at -3 dB, like a receiver's stereo-to-5.1 mode.
+  Tropical Freeze keeps its own 5.1 mix.
+- Tested: Returns HD 1.1.0 with Speakers 5.1 opens a six-channel output and plays at the right speed with no dropouts
+  (480,000 frames every 10 s, the stream never ran dry); with Stereo it plays as before.
+
 ## 1.0.12-win.5 — 2026-12-17
 
 - **5.1 surround sound** (reported in RecompLauncher): Tropical Freeze makes its own 5.1 mix, but the port always folded

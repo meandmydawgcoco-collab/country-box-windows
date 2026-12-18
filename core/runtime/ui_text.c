@@ -99,8 +99,8 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_VOLUME] = "Volume", [UI_MENU_VOLUME_DESC] = "Master volume of the game.",
     [UI_SET_MUTE_UNFOCUSED] = "Mute in background",
     [UI_SET_MUTE_UNFOCUSED_DESC] = "Silences the game while another window is in front.",
-    [UI_SET_SPEAKERS] = "Speakers", [UI_SET_SPEAKERS_DESC] = "Stereo, or the game's own 5.1 surround mix for a 5.1 "
-    "speaker set or AV receiver. Auto uses 5.1 when the PC's sound output has 6 or more channels. Takes effect when "
+    [UI_SET_SPEAKERS] = "Speakers", [UI_SET_SPEAKERS_DESC] = "Stereo, or 5.1 surround for a 5.1 speaker set or AV "
+    "receiver: Tropical Freeze's own 5.1 mix, and Returns HD's stereo spread over all six speakers. Auto uses 5.1 when the PC's sound output has 6 or more channels. Takes effect when "
     "the game is started again.",
     [UI_SET_SPEAKERS_AUTO] = "Auto", [UI_SET_SPEAKERS_STEREO] = "Stereo", [UI_SET_SPEAKERS_SURROUND] = "5.1",
     [UI_SET_COLOR] = "Colour", [UI_SET_COLOR_DESC] = "A look for the picture, or a correction for colour blindness. "
