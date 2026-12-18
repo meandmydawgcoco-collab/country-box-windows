@@ -121,3 +121,7 @@ by Jeff Aigner and the projects behind it — full credits in [docs/CREDITS.md](
 MIT — see [LICENSE](LICENSE). *Donkey Kong Country Returns HD* and *Tropical Freeze* belong to Nintendo, Retro
 Studios and Forever Entertainment; Country-Box is an independent, non-commercial project, not affiliated with them.
 You need your own legally obtained copy. Full statement: [LEGAL.md](LEGAL.md).
+
+## Request a feature
+
+Is there something you'd like to see? [Open an issue](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/new) and describe it. Feature requests are shared across all of these game ports, and we'll try to add them to every game, not just this one.
