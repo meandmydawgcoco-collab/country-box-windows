@@ -1113,6 +1113,35 @@ static int fit_rect(int cw, int ch, int sw, int sh, int out[4]) {
     return 1;
 }
 
+// Country-Box Windows: MP4_PRESENT_SHOTS=<present>,<present>,... [MP4_SHOTS_DIR=dir]: those presents' swapchain
+// images (what the window shows: the picture after SMAA, FSR and the colour setting, with the overlay when it is up)
+// as <dir>/present-<n>.png, for before / after comparisons of the same frame (MP4_SHOTS reads the game's image
+// before the present instead). NULL for the other presents.
+static const char *present_shot_path(uint64_t n) {
+    static int parsed, count;
+    static unsigned long long at[32];
+    static char path[600];
+    if (!parsed) {
+        parsed = 1;
+        const char *e = cfg_get("MP4_PRESENT_SHOTS");
+        while (e && *e && count < 32) {
+            char *end;
+            unsigned long long v = strtoull(e, &end, 10);
+            if (end == e) break;
+            at[count++] = v;
+            e = *end == ',' ? end + 1 : end;
+        }
+    }
+    for (int i = 0; i < count; i++)
+        if (at[i] == n) {
+            const char *dir = cfg_get("MP4_SHOTS_DIR") ? cfg_get("MP4_SHOTS_DIR") : ".";
+            plat_file_mkdir_p(dir);
+            snprintf(path, sizeof path, "%s/present-%05llu.png", dir, n);
+            return path;
+        }
+    return NULL;
+}
+
 static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w, int h, const int crop[4], int defer) {
     int general = layout == VK_IMAGE_LAYOUT_GENERAL;
     gfx_window_start();
@@ -1163,6 +1192,7 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
                      g_sc_ext.height, cw, ch, g_scaler};
     int overlay = g_sc_view[idx] &&
                   menu_overlay_frame(__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), &mt, &menu_shot);
+    if (!menu_shot && g_sc_view[idx]) menu_shot = present_shot_path(__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED));
     int cap = (g_capture || menu_shot) && ensure_capture_buffer();
     int thumb = g_th_n && ensure_thumbs();
 
@@ -1200,6 +1230,13 @@ static void present_image(VkImage src, VkImageLayout layout, VkFormat fmt, int w
         goto picture_done;
     }
     int srgb_frame = format_srgb(fmt) && !format_srgb(g_sc_fmt);
+    // Country-Box Windows: SMAA (MP4_SMAA, vk_smaa.c) on the game's finished picture, before FSR, the colour setting and
+    // the overlay: its result, of the same size and format and in GENERAL, is presented in the picture's place. Off,
+    // nothing is recorded and src stays the game's image.
+    if (general) {
+        VkImage aa = vk_smaa_record(cb, slot, src, fmt, unorm_twin(fmt), w, h, rect);
+        if (aa) src = aa;
+    }
     // FSR (MP4_UPSCALER) when the picture's place on the swapchain is larger than the crop; else the bilinear blit
     int fsr = general && vk_fsr_record(cb, slot, src, srgb_frame ? unorm_twin(fmt) : fmt, w, h, rect, dst, to);
     g_scaler = fsr ? 2 : cw != to[2] || ch != to[3];
@@ -1368,6 +1405,7 @@ void gfx_window_release_vk(void) {
         g_flip_on = 0;   // its blit is done (device idle); the swapchain goes away unpresented
         menu_vk_release();
         vk_fsr_release();
+        vk_smaa_release();
         free_mid();
         free_capture();
         free_thumbs();

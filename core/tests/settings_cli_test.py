@@ -62,6 +62,9 @@ def main():
                 'video.anisotropy', 'video.vsync', 'video.refresh', 'video.perf_overlay', 'sound.volume'):
         check(key in r, f'{key} is in the model')
     check(r['sound.volume']['value'] == '70', 'the file\'s value is the row\'s value (volume 70)')
+    aa = r.get('video.antialiasing', {})   # Country-Box Windows: SMAA (vk_smaa.c)
+    check(aa.get('default') == 'off' and [o['value'] for o in aa.get('options', [])] == ['off', 'high', 'ultra'],
+          'anti-aliasing: off by default; off, high, ultra')
     ref = {o['value']: o for o in r['video.refresh']['options']}
     check(ref['60']['unavailable'] is None and ref['90']['unavailable'] and ref['variable']['unavailable'],
           'refresh: 60 available, 90 and variable unavailable with a reason')
@@ -77,6 +80,9 @@ def main():
     check(text.startswith('# kept as it is\n') and 'volume = 70' in text, 'the rest of the file is kept')
     _, dump, _ = run(exe, ini, '--settings-dump')
     check(rows(dump)['video.display_mode']['value'] == 'borderless', 'the dump reads the set value back')
+
+    code, out, _ = run(exe, ini, '--settings-set', 'video.antialiasing=ultra')
+    check(code == 0 and out and out['ok'] and 'smaa = ultra' in open(ini).read(), 'anti-aliasing stored as smaa = ultra')
 
     before = open(ini).read()
     for pairs, what in ((['video.refresh=90'], 'an unavailable option'),

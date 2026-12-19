@@ -108,6 +108,10 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_COLOR_GAME] = "Game", [UI_SET_COLOR_WARM] = "Warm", [UI_SET_COLOR_VIVID] = "Vivid",
     [UI_SET_COLOR_PROTANOPIA] = "Protanopia", [UI_SET_COLOR_DEUTERANOPIA] = "Deuteranopia",
     [UI_SET_COLOR_TRITANOPIA] = "Tritanopia",
+    [UI_SET_SMAA] = "Anti-aliasing", [UI_SET_SMAA_DESC] = "SMAA smooths the jagged edges of the picture. High is the "
+        "usual quality; Ultra finds fainter edges and costs a little more. It works on the game's picture before "
+        "scaling, sharpening and colour; this menu is not changed by it.",
+    [UI_SET_SMAA_HIGH] = "SMAA High", [UI_SET_SMAA_ULTRA] = "SMAA Ultra",
 
     [UI_MENU_MOTION] = "Motion controls", [UI_MENU_MOTION_DESC] = "Aiming with the controller's gyroscope.",
     [UI_MENU_RUMBLE_STRENGTH] = "Vibration strength",
@@ -408,6 +412,10 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_COLOR_GAME] = "Игра", [UI_SET_COLOR_WARM] = "Тёплый", [UI_SET_COLOR_VIVID] = "Яркий",
     [UI_SET_COLOR_PROTANOPIA] = "Протанопия", [UI_SET_COLOR_DEUTERANOPIA] = "Дейтеранопия",
     [UI_SET_COLOR_TRITANOPIA] = "Тританопия",
+    [UI_SET_SMAA] = "Сглаживание", [UI_SET_SMAA_DESC] = "SMAA сглаживает зубчатые края картинки. «Высокое» — "
+        "обычное качество, «Ультра» находит и слабые края и стоит чуть дороже. Работает с картинкой игры до "
+        "масштабирования, резкости и цвета; это меню не меняется.",
+    [UI_SET_SMAA_HIGH] = "SMAA, высокое", [UI_SET_SMAA_ULTRA] = "SMAA, ультра",
 
     [UI_MENU_MOTION] = "Управление движением", [UI_MENU_MOTION_DESC] = "Прицеливание гироскопом контроллера.",
     [UI_MENU_RUMBLE_STRENGTH] = "Сила вибрации",

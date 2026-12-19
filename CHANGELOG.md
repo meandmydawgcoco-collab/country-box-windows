@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.12-win.8 — 2026-12-19
+
+Asked for in RecompLauncher ("we need a SMAA in order to remove those jagged edge").
+
+- **Anti-aliasing** (Screen tab of the in-game menu, the launcher and RecompLauncher, both games): Off, SMAA High or
+  SMAA Ultra. SMAA 1x, the reference implementation by Jorge Jimenez et al. ([iryoku/smaa](https://github.com/iryoku/smaa),
+  MIT; its shader and tables are unmodified in `core/runtime/shaders/smaa/`), smooths the jagged edges of the game's
+  finished picture: luma edge detection, blending weights, neighbourhood blending (in linear light for an sRGB
+  picture, as in Returns HD). It runs at the game's render resolution, before FSR, the sharpening and the Colour
+  setting; the in-game menu and the performance overlay are drawn after it. Off by default; applies at once. Stored in
+  `mp4.ini` as `smaa` (`off`, `high`, `ultra`).
+- Tested on an RX 6550M laptop: in the same frame, the game's own image against the presented one. Off: the two are
+  identical in every pixel (both games). SMAA High at 1920x1080 changes about 1.7 % of the pixels (Tropical Freeze;
+  about 70 % of them on an edge, the rest beside one) and cuts the hard stair-steps (a luma step of 0.3 or more) by
+  35 % in Tropical Freeze and 43-49 % in Returns HD; Ultra changes about 4 %. GPU time: High 1.0-1.9 ms per frame at
+  1080p (Tropical Freeze 1.3 ms, Returns HD 1.6 ms), Ultra 2.7 ms; 1.0 ms on Tropical Freeze's 1152x648 handheld
+  picture under FSR. The frame rate stayed at 60 fps.
+- Test hook `MP4_PRESENT_SHOTS=<present>,...` saves what the window showed at those presents (`MP4_SHOTS_DIR`);
+  `core/tools/build_shaders.py` also compiles vertex and fragment shaders, takes the Vulkan SDK's glslc and can
+  compile only some shaders.
+
 ## 1.0.12-win.7 — 2026-12-18
 
 Requested in [#1](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/1).

@@ -12,6 +12,9 @@ Country-Box stands on other people's work. It would not exist without them.
 - **totk-pc-recomp** — Valiantsin Dzerakh, MIT — https://github.com/valentderah/totk-pc-recomp
 - **LAS Recomp** — Peiikai, MIT — https://github.com/peiikai/LASRecomp (jump-table oracle, the family's shared
   lineage).
+- **SMAA** (Enhanced Subpixel Morphological Antialiasing) — Jorge Jimenez, Jose I. Echevarria, Belen Masia,
+  Fernando Navarro, Diego Gutierrez, MIT — https://github.com/iryoku/smaa @ `71c806a`. Its reference shader and
+  lookup tables, unmodified in `core/runtime/shaders/smaa/` (with its `LICENSE.txt`), make the Anti-aliasing option.
 - Full list of components, commits and licences: `core/THIRD_PARTY_NOTICES.md`.
 
 ## Launcher (`launcher/`)

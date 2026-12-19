@@ -117,6 +117,14 @@ void vk_present_screen(void);
 int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, int sw, int sh, const int crop[4],
                   VkImage dst, const int out[4]);
 void vk_fsr_release(void);   // before the device goes away
+// Country-Box Windows: SMAA 1x on the present (vk_smaa.c, MP4_SMAA). With it on, records its three passes over src
+// (w x h, in GENERAL, the picture in its crop rectangle {x, y, w, h}; fmt its format, gamma_fmt a non-sRGB format its
+// MUTABLE_FORMAT flag allows, fmt itself when it is not sRGB) and returns the antialiased image: same size and format,
+// MUTABLE_FORMAT, in GENERAL, for the caller to present in src's place. VK_NULL_HANDLE (nothing recorded) when off
+// or not available.
+VkImage vk_smaa_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, VkFormat gamma_fmt, int w, int h,
+                       const int crop[4]);
+void vk_smaa_release(void);   // before the device goes away
 void vk_present_flip(void);
 // Every submission to ctx->gfx_queue (and xfer_queue when shared) takes this lock; vk_present_image and the swapchain
 // rebuild do. Recursive.

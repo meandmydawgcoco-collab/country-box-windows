@@ -32,7 +32,8 @@ on a gamepad) and from the launcher, and applies at once unless it says otherwis
 | **Colour-blind correction: protanopia, deuteranopia, tritanopia** | **Done in this fork** | Screen → Colour |
 | 16:10 (Tropical Freeze) | Done (upstream) | Screen → Shape |
 | Ultrawide 21:9 / 32:9, 16:10 in Returns HD | Not yet: the game's camera and HUD would need changing | |
-| MSAA | Not yet | |
+| **Anti-aliasing: SMAA 1x (High or Ultra preset)** | **Done in this fork** (off by default; on the finished picture, before scaling and colour) | Screen → Anti-aliasing |
+| MSAA (the game drawing with multisampling) | Not yet | |
 
 ## Sound
 

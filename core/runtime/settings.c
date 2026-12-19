@@ -79,6 +79,10 @@ static const SettingOption o_color[] = {   // Country-Box Windows: vk_fsr.c, sha
     OPT("protanopia", "protanopia", UI_SET_COLOR_PROTANOPIA), OPT("deuteranopia", "deuteranopia", UI_SET_COLOR_DEUTERANOPIA),
     OPT("tritanopia", "tritanopia", UI_SET_COLOR_TRITANOPIA),
 };
+// Country-Box Windows: SMAA 1x on the finished picture (vk_smaa.c), the reference's High and Ultra presets
+static const SettingOption o_smaa[] = {
+    OPT("off", "off", UI_MENU_OFF), OPT("high", "high", UI_SET_SMAA_HIGH), OPT("ultra", "ultra", UI_SET_SMAA_ULTRA),
+};
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_speakers[] = {
     OPT("auto", "auto", UI_SET_SPEAKERS_AUTO), OPT("stereo", "2", UI_SET_SPEAKERS_STEREO), OPT("5.1", "6", UI_SET_SPEAKERS_SURROUND),
@@ -112,6 +116,7 @@ static SettingRow rows[] = {
     {"video.aspect", "MP4_ASPECT", "video", R, CHOICE(o_aspect_r), "fit", NULL, NULL, NA},
     {"video.aspect", "MP4_ASPECT", "video", TF, CHOICE(o_aspect), "fit", NULL, NULL, NA},
     {"video.anisotropy", "MP4_ANISOTROPY", "video", ALL, CHOICE(o_anisotropy), "game", NULL, NULL, NA},
+    {"video.antialiasing", "MP4_SMAA", "video", ALL, CHOICE(o_smaa), "off", NULL, NULL, NA},
     {"video.color", "MP4_COLOR", "video", ALL, CHOICE(o_color), "game", NULL, NULL, NA},
     {"video.vsync", "MP4_VK_PRESENT", "video", ALL, CHOICE(o_vsync), "mailbox", NULL, NULL, NA},
     {"video.refresh", "MP4_REFRESH", "video", ALL, CHOICE(o_refresh), "60", NULL, NULL, NA},
@@ -138,7 +143,7 @@ static const UiTextId row_text[][2] = {
     {UI_SET_RENDER_RES, UI_SET_RENDER_RES_DESC}, {UI_MENU_RENDER_SCALE, UI_SET_RENDER_SCALE_DESC},
     {UI_MENU_UPSCALER, UI_SET_UPSCALER_DESC}, {UI_MENU_SHARPNESS, UI_SET_SHARPNESS_DESC},
     {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC}, {UI_MENU_ASPECT, UI_MENU_ASPECT_DESC},
-    {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC}, {UI_SET_COLOR, UI_SET_COLOR_DESC},
+    {UI_MENU_ANISOTROPY, UI_MENU_ANISOTROPY_DESC}, {UI_SET_SMAA, UI_SET_SMAA_DESC}, {UI_SET_COLOR, UI_SET_COLOR_DESC},
     {UI_SET_VSYNC, UI_SET_VSYNC_DESC}, {UI_SET_REFRESH, UI_SET_REFRESH_DESC},
     {UI_MENU_PERF_OVERLAY, UI_MENU_PERF_OVERLAY_DESC},
     {UI_MENU_VOLUME, UI_MENU_VOLUME_DESC}, {UI_SET_MUTE_UNFOCUSED, UI_SET_MUTE_UNFOCUSED_DESC},
@@ -162,7 +167,9 @@ static const struct { const char *key, *text; } shorts[] = {
     {"video.render_resolution=1280x720", "720P"}, {"video.render_scale", "3D SCALE"}, {"video.upscaler", "SCALING"},
     {"video.upscaler=fsr", "FSR 1"}, {"video.upscaler=bilinear", "BASIC"}, {"video.sharpness", "SHARPEN"},
     {"video.aspect", "SHAPE"}, {"video.aspect=fit", "BARS"}, {"video.aspect=stretch", "FILL"}, {"video.aspect=native", "16:10"},
-    {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.color", "COLOUR"},
+    {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.antialiasing", "SMAA"},
+    {"video.antialiasing=off", "OFF"}, {"video.antialiasing=high", "HIGH"}, {"video.antialiasing=ultra", "ULTRA"},
+    {"video.color", "COLOUR"},
     {"video.color=game", "GAME"}, {"video.color=warm", "WARM"}, {"video.color=vivid", "VIVID"},
     {"video.color=protanopia", "PROT"}, {"video.color=deuteranopia", "DEUT"}, {"video.color=tritanopia", "TRIT"}, {"video.vsync", "VSYNC"},
     {"video.vsync=mailbox", "FAST"}, {"video.vsync=fifo", "ON"}, {"video.vsync=immediate", "OFF"},

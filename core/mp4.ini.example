@@ -25,6 +25,9 @@
 # gpu_index = 0
 # Anisotropic filtering for mipmapped world textures. game keeps the original filters. 2, 4, 8 and 16 apply after restart.
 # anisotropy = game
+# Anti-aliasing: off, high or ultra (SMAA 1x with the reference's High or Ultra preset) on the game's finished picture,
+# before scaling, sharpening and colour. Applies at once.
+# smaa = off
 
 [language]
 # The game's language, a Switch language code: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, nl, ru, ko, zh-Hans,

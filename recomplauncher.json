@@ -228,6 +228,36 @@
       }
     },
     {
+      "id": "rhd_smaa",
+      "label": "Anti-aliasing",
+      "group": "Returns HD",
+      "in": "dkcrhd",
+      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "smaa": "off"
+          }
+        },
+        {
+          "label": "SMAA (High)",
+          "set": {
+            "smaa": "high"
+          }
+        },
+        {
+          "label": "SMAA (Ultra)",
+          "set": {
+            "smaa": "ultra"
+          }
+        }
+      ],
+      "defaults": {
+        "smaa": "off"
+      }
+    },
+    {
       "id": "rhd_pad",
       "label": "Button prompts",
       "group": "Returns HD",
@@ -399,6 +429,36 @@
       ],
       "defaults": {
         "anisotropy": "game"
+      }
+    },
+    {
+      "id": "tf_smaa",
+      "label": "Anti-aliasing",
+      "group": "Tropical Freeze",
+      "in": "dkctf",
+      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "smaa": "off"
+          }
+        },
+        {
+          "label": "SMAA (High)",
+          "set": {
+            "smaa": "high"
+          }
+        },
+        {
+          "label": "SMAA (Ultra)",
+          "set": {
+            "smaa": "ultra"
+          }
+        }
+      ],
+      "defaults": {
+        "smaa": "off"
       }
     },
     {
