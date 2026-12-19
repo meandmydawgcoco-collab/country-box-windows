@@ -71,7 +71,8 @@ static const SettingOption o_perf[] = {
 };
 static const SettingOption o_pad_layout[] = {
     OPT("auto", "auto", UI_MENU_PAD_LAYOUT_AUTO), OPT("nintendo", "nintendo", UI_MENU_PAD_LAYOUT_NINTENDO),
-    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS),
+    OPT("xbox", "xbox", UI_MENU_PAD_LAYOUT_XBOX), OPT("playstation", "playstation", UI_MENU_PAD_LAYOUT_PLAYSTATION),
+    OPT("xbox_prompts", "xbox_prompts", UI_MENU_PAD_LAYOUT_XBOX_PROMPTS),
 };
 static const SettingOption o_color[] = {   // Country-Box Windows: vk_fsr.c, shaders/fsr_rcas.comp
     OPT("game", "game", UI_SET_COLOR_GAME), OPT("warm", "warm", UI_SET_COLOR_WARM), OPT("vivid", "vivid", UI_SET_COLOR_VIVID),
@@ -81,6 +82,16 @@ static const SettingOption o_color[] = {   // Country-Box Windows: vk_fsr.c, sha
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_speakers[] = {
     OPT("auto", "auto", UI_SET_SPEAKERS_AUTO), OPT("stereo", "2", UI_SET_SPEAKERS_STEREO), OPT("5.1", "6", UI_SET_SPEAKERS_SURROUND),
+};
+// Country-Box Windows (issue #1): Tropical Freeze's language (MP4_LANG, ov_system.c ov_language: the game takes
+// nn::oe::GetDesiredLanguage at start). Automatic leaves the key unset: the Windows display language decides. The
+// languages the game has (1.0.2, its title screen with each Switch language code, 2026-12-18): English, French,
+// German, Italian, Spanish, Latin American Spanish and Japanese; en-GB and fr-CA show the same title text as en-US and
+// fr, and nl, ru, ko, zh-Hans and zh-Hant show English, so they are not offered.
+static const SettingOption o_game_lang_tf[] = {
+    OPT("auto", "", UI_MENU_GAME_LANG_AUTO), OPT("en-US", "en-US", UI_MENU_LANGNAME_EN),
+    OPT("fr", "fr", UI_MENU_LANGNAME_FR), OPT("de", "de", UI_MENU_LANGNAME_DE), OPT("it", "it", UI_MENU_LANGNAME_IT),
+    OPT("es", "es", UI_MENU_LANGNAME_ES), OPT("es-419", "es-419", UI_SET_LANG_ES_419), OPT("ja", "ja", UI_MENU_LANGNAME_JA),
 };
 static const SettingOption o_menu_lang[] = {
     OPT("auto", "", UI_MENU_MENU_LANG_AUTO), OPT("en", "en", UI_MENU_LANGNAME_EN), OPT("ru", "ru", UI_MENU_LANGNAME_RU),
@@ -112,10 +123,12 @@ static SettingRow rows[] = {
     {"controls.rumble_strength", "MP4_RUMBLE_STRENGTH", "controls", ALL, RANGE(0, 300, 10, "%"), "130", NULL, NULL, NA},
     {"controls.rumble_curve", "MP4_RUMBLE_CURVE", "controls", ALL, RANGE(0.2f, 1.5f, 0.05f, ""), "0.6", NULL, NULL, NA},
     {"controls.rumble_triggers", "MP4_RUMBLE_TRIGGERS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
+    {"controls.haptics", "MP4_HAPTICS", "controls", ALL, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"controls.stick_deadzone", "MP4_STICK_DEADZONE", "controls", ALL, RANGE(0, 50, 1, "%"), "8", NULL, NULL, NA},
     {"game.infinite_lives", "MP4_INFINITE_LIVES", "game", R, CHOICE(o_on_off), "off", NULL, NULL, NA},
     {"game.shake", "MP4_SHAKE", "game", R, RANGE(0, 100, 10, "%"), "100", NULL, NULL, NA},
     {"game.restart_key", "MP4_RESTART_KEY", "game", R, CHOICE(o_on_off), "on", NULL, NULL, NA},
+    {"game.language", "MP4_LANG", "game", TF, CHOICE(o_game_lang_tf), "auto", NULL, NULL, NA},
     {"interface.menu_language", "MP4_MENU_LANG", "interface", ALL, CHOICE(o_menu_lang), "auto", NULL, NULL, NA},
 };
 
@@ -132,9 +145,10 @@ static const UiTextId row_text[][2] = {
     {UI_SET_SPEAKERS, UI_SET_SPEAKERS_DESC},
     {UI_MENU_PAD_LAYOUT, UI_MENU_PAD_LAYOUT_DESC}, {UI_MENU_RUMBLE_STRENGTH, UI_MENU_RUMBLE_STRENGTH_DESC},
     {UI_MENU_RUMBLE_CURVE, UI_MENU_RUMBLE_CURVE_DESC}, {UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC},
+    {UI_SET_HAPTICS, UI_SET_HAPTICS_DESC},
     {UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC},
     {UI_SET_INFINITE_LIVES, UI_SET_INFINITE_LIVES_DESC}, {UI_SET_SHAKE, UI_SET_SHAKE_DESC},
-    {UI_SET_RESTART_KEY, UI_SET_RESTART_KEY_DESC},
+    {UI_SET_RESTART_KEY, UI_SET_RESTART_KEY_DESC}, {UI_MENU_GAME_LANG, UI_SET_GAME_LANG_DESC_TF},
     {UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC},
 };
 _Static_assert(sizeof row_text / sizeof *row_text == sizeof rows / sizeof *rows, "a row without its texts");
@@ -158,9 +172,9 @@ static const struct { const char *key, *text; } shorts[] = {
     {"sound.speakers", "SPEAKERS"}, {"sound.speakers=auto", "AUTO"}, {"sound.speakers=stereo", "2.0"}, {"sound.speakers=5.1", "5.1"}, {"game.infinite_lives", "LIVES"},
     {"game.shake", "SHAKE"}, {"game.restart_key", "RESTART"},
     {"controls.pad_layout", "BUTTONS"}, {"controls.pad_layout=auto", "AUTO"}, {"controls.pad_layout=nintendo", "SWITCH"},
-    {"controls.pad_layout=xbox", "XBOX"}, {"controls.pad_layout=xbox_prompts", "XBOX+"},
+    {"controls.pad_layout=xbox", "XBOX"}, {"controls.pad_layout=playstation", "PS"}, {"controls.pad_layout=xbox_prompts", "XBOX+"},
     {"controls.rumble_strength", "RUMBLE"}, {"controls.rumble_curve", "CURVE"},
-    {"controls.rumble_triggers", "TRIGGERS"}, {"controls.rumble_triggers=off", "OFF"}, {"controls.rumble_triggers=on", "ON"},
+    {"controls.rumble_triggers", "TRIGGERS"}, {"controls.haptics", "HAPTICS"}, {"game.language", "LANGUAGE"}, {"controls.rumble_triggers=off", "OFF"}, {"controls.rumble_triggers=on", "ON"},
     {"controls.stick_deadzone", "DEADZONE"}, {"interface.menu_language", "MENU"},
     {"interface.menu_language=auto", "AUTO"}, {"interface.menu_language=en", "EN"}, {"interface.menu_language=ru", "RU"},
 };

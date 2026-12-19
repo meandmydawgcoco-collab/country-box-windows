@@ -27,8 +27,10 @@
 # anisotropy = game
 
 [language]
-# The game's language, a Switch language code: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, zh-Hans, zh-Hant, ko
-# (nl, pt, pt-BR and ru fall back inside the game). The Windows user locale decides when unset.
+# The game's language, a Switch language code: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, nl, ru, ko, zh-Hans,
+# zh-Hant. The Windows display language decides when unset. Tropical Freeze has en-US, fr, de, it, es, es-419 and ja
+# (others show English); the Game language row of the menu and the launcher writes this. Returns HD picks its
+# language in its own Options screen.
 # lang = en-US
 # docked (the console in its dock, 1080p) or handheld (720p).
 # operation_mode = docked
@@ -38,7 +40,10 @@
 # volume = 100
 
 [input]
-# Button prompts and layout: auto (from the controller), nintendo or xbox.
+# Button layout: auto (from the controller), nintendo, xbox or playstation (the Xbox positions: cross is A, circle B,
+# square X, triangle Y; the games draw Switch letters only).
 # pad_layout = auto
 # Rumble strength in percent, and off with 0.
 # rumble_strength = 80
+# 1: a DualSense on a USB cable plays the HD rumble on its haptic motors (experimental); Bluetooth keeps the rumble.
+# haptics = 0

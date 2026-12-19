@@ -68,6 +68,9 @@ the game's own metadata with [Il2CppDumper](https://github.com/Perfare/Il2CppDum
 | :--- | :--- | :--- |
 | Button prompts (Xbox / Nintendo / automatic), remapping | Done (upstream) | Controls tab |
 | Rumble strength, curve, trigger rumble, stick deadzone | Done (upstream) | Controls tab |
+| PlayStation layout (cross is A; Automatic picks it for Sony controllers) | Done in this fork; the games only contain Switch button pictures, so the letters on screen stay A/B/X/Y | Controls tab |
+| DualSense HD haptics (USB) | Experimental, in this fork; not yet tried on a real DualSense | Controls tab |
+| Tropical Freeze game language | Done in this fork (English, French, German, Italian, Spanish, Latin American Spanish, Japanese) | Game tab |
 | Toggle-instead-of-hold, subtitle size | Not yet | |
 
 ## Safety

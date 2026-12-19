@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.12-win.7 — 2026-12-18
+
+Requested in [#1](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/1).
+
+- **Game language for Tropical Freeze** (Game tab of the in-game menu, the launcher and RecompLauncher): Automatic
+  (the language of Windows, as before), English, French, German, Italian, Spanish, Latin American Spanish or Japanese.
+  Those are the languages the game has; it applies at the next start. Stored in `mp4.ini` as `lang`. Returns HD keeps
+  its own language choice in its Options screen.
+- **PlayStation button layout** (Button layout / Button prompts): cross is A, circle B, square X, triangle Y.
+  Automatic now picks it, and says so, for a DualSense, DualShock 4 or DualShock 3, and the menu's remapping rows
+  show the PlayStation symbols. Both games only contain Switch button pictures, so the prompts on screen stay A, B,
+  X and Y: A is cross, B circle, X square, Y triangle.
+- **DualSense haptics** (Controls tab, experimental, off by default): with a DualSense on a USB cable, the game's HD
+  rumble plays on the controller's haptic motors, like a Switch's, through the controller's own sound device. Over
+  Bluetooth, and with any other controller, the normal rumble is used (a DualShock 4 or a DualSense already vibrates
+  through it).
+- Tested: Tropical Freeze 1.0.2's title screen with every language code (French, German, Italian, Spanish, Latin
+  American Spanish and Japanese show their own text; Dutch, Russian, Korean and Chinese show English); French chosen
+  through the setting in `mp4.ini`. With a simulated DualSense, Automatic picks the PlayStation layout and the game's
+  rumble reaches the controller in a level; with haptics on and no DualSense sound device, the normal rumble is kept.
+  Not tested with a real DualSense here (none at hand), so the haptics are marked experimental.
+
 ## 1.0.12-win.6 — 2026-12-18
 
 - **5.1 in Returns HD** (#2): Returns HD's engine only makes a stereo mix (it opens its sound output with two channels,

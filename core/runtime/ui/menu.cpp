@@ -537,7 +537,9 @@ static const char *pad_layout_note(void) {
     if (got < 0 || strcmp(cfg_value("MP4_PAD_LAYOUT"), "auto")) return nullptr;
     static char note[96];
     snprintf(note, sizeof note, menu_text(UI_MENU_PAD_LAYOUT_IN_USE),
-             menu_text(got == PAD_LAYOUT_XBOX ? UI_MENU_PAD_LAYOUT_XBOX : UI_MENU_PAD_LAYOUT_NINTENDO));
+             menu_text(got != PAD_LAYOUT_XBOX ? UI_MENU_PAD_LAYOUT_NINTENDO
+                       : input_pad_sony()     ? UI_MENU_PAD_LAYOUT_PLAYSTATION   // Country-Box Windows (issue #1)
+                                              : UI_MENU_PAD_LAYOUT_XBOX));
     return note;
 }
 

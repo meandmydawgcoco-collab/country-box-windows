@@ -5,6 +5,7 @@
 // gamepad cells show and change the table of the button layout in use (MP4_PAD_LAYOUT).
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #include "imgui.h"
 #include "ui/binds_page.h"
@@ -86,10 +87,15 @@ static const char *key_label(int k, char *buf, size_t n) {
     return buf;
 }
 
-// A gamepad button: the label the open pad has on a face button, else its place on the pad.
+// A gamepad button: the label the open pad has on a face button, else its place on the pad. Country-Box Windows
+// (issue #1): with the PlayStation layout chosen the face buttons show the PlayStation symbols whatever the pad
+// reports (a DualShock behind DS4Windows or Steam Input reports itself as an Xbox controller).
 static const char *pad_label(int p) {
     if (p == PAD_NONE) return "";
-    switch (input_pad_label(p)) {
+    int lb = input_pad_label(p);
+    if (p >= PAD_SOUTH && p <= PAD_NORTH && !strcasecmp(cfg_value("MP4_PAD_LAYOUT"), "playstation"))
+        lb = PAD_LABEL_CROSS + (p - PAD_SOUTH);   // south cross, east circle, west square, north triangle
+    switch (lb) {
     case PAD_LABEL_A: return "A";
     case PAD_LABEL_B: return "B";
     case PAD_LABEL_X: return "X";

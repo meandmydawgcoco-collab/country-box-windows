@@ -9,11 +9,13 @@
 // polling thread reads, where the original read the same state with GetAsyncKeyState.
 // The gamepad also rumbles (input_rumble) and, when it has a gyro and an accelerometer, feeds the six-axis sensor from a
 // thread of its own (input_motion_start). Every SDL call on the gamepad is made under `lock`.
+#include <math.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <SDL3/SDL.h>
 
@@ -39,6 +41,7 @@ static uint64_t next_scan2;          // ... and when to look for player 2's game
 static int pad_rumble;               // the open gamepad has rumble motors
 static int32_t pad_labels[4];        // ... and the labels of its south, east, west, north buttons (PAD_LABEL_*), any thread
 static int pad_east_a;               // ... and labels its east face button A (Nintendo layout under MP4_PAD_LAYOUT=auto)
+static int32_t pad_sony;             // ... and is a PlayStation controller (cross, circle, square, triangle), any thread
 static int pad_layout = -1;          // PAD_LAYOUT_* in effect for the open gamepad, -1 to pick again; live (cfg_version)
 static unsigned pad_layout_seen;
 static int32_t pad_layout_shown = -1;   // pad_layout for the menu (any thread), -1 without a gamepad
@@ -593,6 +596,7 @@ static void scan_pads(void) {
         SDL_CloseGamepad(pad); pad = NULL; sensor_pad = 0; sensor_ok = 0;
         __atomic_store_n(&pad_layout_shown, -1, __ATOMIC_RELAXED);
         for (int i = 0; i < 4; i++) __atomic_store_n(&pad_labels[i], PAD_LABEL_NONE, __ATOMIC_RELAXED);
+        __atomic_store_n(&pad_sony, 0, __ATOMIC_RELAXED);
         rt_log("input: gamepad disconnected");
     }
     int n = 0;
@@ -617,10 +621,21 @@ static void scan_pads(void) {
                                                                                       : PAD_LABEL_NONE,
                          __ATOMIC_RELAXED);
     }
+    // Country-Box Windows (issue #1): a DualSense, DualShock 4 or DualShock 3 (by SDL's type, or its labels)
+    SDL_GamepadType type = SDL_GetGamepadType(pad);
+    int sony = type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 || type == SDL_GAMEPAD_TYPE_PS5 ||
+               SDL_GetGamepadButtonLabel(pad, SDL_GAMEPAD_BUTTON_SOUTH) == SDL_GAMEPAD_BUTTON_LABEL_CROSS;
+    __atomic_store_n(&pad_sony, sony, __ATOMIC_RELAXED);
     pad_layout = -1;
     int motion = SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO) && SDL_GamepadHasSensor(pad, SDL_SENSOR_ACCEL);
-    rt_log("input: gamepad \"%s\" (%s, %s, east button %s)", SDL_GetGamepadName(pad), pad_rumble ? "rumble" : "no rumble",
-           motion ? "gyro and accelerometer" : "no motion sensors", pad_east_a ? "labelled A" : "not labelled A");
+    rt_log("input: gamepad \"%s\" (%s, %s, %s, east button %s)", SDL_GetGamepadName(pad),
+           type == SDL_GAMEPAD_TYPE_PS5 ? "DualSense" : type == SDL_GAMEPAD_TYPE_PS4 ? "DualShock 4"
+           : type == SDL_GAMEPAD_TYPE_PS3 ? "DualShock 3" : sony ? "PlayStation labels"
+           : type == SDL_GAMEPAD_TYPE_XBOX360 || type == SDL_GAMEPAD_TYPE_XBOXONE ? "Xbox"
+           : type >= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO && type <= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR ? "Nintendo"
+                                                                                                           : "other type",
+           pad_rumble ? "rumble" : "no rumble", motion ? "gyro and accelerometer" : "no motion sensors",
+           pad_east_a ? "labelled A" : "not labelled A");
 }
 
 // Under lock: the layout of the open gamepad, picked again when a setting or the gamepad changed; logs each change.
@@ -632,7 +647,10 @@ static int pad_layout_get(void) {
     const char *set = cfg_value("MP4_PAD_LAYOUT");
     pad_layout = input_pad_layout_pick(set, pad_east_a);
     if (pad_layout != was)
-        rt_log("input: gamepad layout %s (pad_layout = %s)", pad_layout == PAD_LAYOUT_XBOX ? "xbox" : "nintendo", set);
+        rt_log("input: gamepad layout %s (pad_layout = %s)",
+               pad_layout == PAD_LAYOUT_NINTENDO ? "nintendo"
+               : !strcasecmp(set, "playstation") || (strcasecmp(set, "xbox") && pad_sony) ? "playstation (cross is A)"
+                                                                                          : "xbox", set);
     __atomic_store_n(&pad_layout_shown, pad_layout, __ATOMIC_RELAXED);
     return pad_layout;
 }
@@ -659,24 +677,53 @@ static void binds_refresh(void) {
     input_map_configure();
 }
 
-// MP4_TEST_PAD=<lx>,<ly>,<rx>,<ry> (test runs): an SDL virtual gamepad whose sticks rest at these raw SDL axis values
-// (-32768..32767, down is +y), attached before the first scan so it is the gamepad the game reads: drift and full
-// deflection go through the same mapping and dead zone as a real pad.
+// Country-Box Windows (issue #1): the test gamepad's motors. Logs the first value it is sent and then at most one
+// changed value a second, so a test run's log shows that rumble reaches a gamepad of that type.
+static bool SDLCALL test_pad_rumble(void *userdata, Uint16 low, Uint16 high) {
+    static uint64_t said_at;
+    static unsigned last = ~0u;
+    static int any;
+    (void)userdata;
+    uint64_t now = plat_now_ns();
+    unsigned v = (unsigned)low << 16 | high;
+    if (v != last && (low || high) && (!any || now - said_at > 1000000000ull)) {
+        rt_log("input: test gamepad rumble %u/%u%s", low, high, any ? "" : " (first)");
+        any = 1, said_at = now, last = v;
+    }
+    return true;
+}
+
+// MP4_TEST_PAD=<lx>,<ly>,<rx>,<ry>[,<type>] (test runs): an SDL virtual gamepad whose sticks rest at these raw SDL axis
+// values (-32768..32767, down is +y), attached before the first scan so it is the gamepad the game reads: drift and full
+// deflection go through the same mapping and dead zone as a real pad. Country-Box Windows: <type> ps5, ps4, xbox or
+// switch gives it that controller's USB ids (SDL then reports that type and its button labels) and motors that log
+// what they are sent (test_pad_rumble).
 static void test_pad_attach(void) {
     static SDL_Joystick *joy;   // kept open: a virtual joystick's axes are set through an open handle
     const char *e = cfg_get("MP4_TEST_PAD");
     int v[4];
+    char type[16] = "";
     if (!e || !*e) return;
-    if (sscanf(e, "%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3]) != 4) {
-        rt_log("input: MP4_TEST_PAD=%s is not <lx>,<ly>,<rx>,<ry>; no test gamepad", e);
+    if (sscanf(e, "%d,%d,%d,%d,%15s", &v[0], &v[1], &v[2], &v[3], type) < 4) {
+        rt_log("input: MP4_TEST_PAD=%s is not <lx>,<ly>,<rx>,<ry>[,<type>]; no test gamepad", e);
         return;
     }
+    static const struct { const char *name; Uint16 vendor, product; const char *label; } kinds[] = {
+        {"ps5", 0x054c, 0x0ce6, "DualSense test gamepad"}, {"ps4", 0x054c, 0x09cc, "DualShock 4 test gamepad"},
+        {"xbox", 0x045e, 0x0b12, "Xbox test gamepad"}, {"switch", 0x057e, 0x2009, "Pro Controller test gamepad"},
+    };
     SDL_VirtualJoystickDesc d;
     SDL_INIT_INTERFACE(&d);
     d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
     d.naxes = SDL_GAMEPAD_AXIS_COUNT;
     d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     d.name = "TotK test gamepad";
+    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++)
+        if (!strcasecmp(type, kinds[i].name)) {
+            d.vendor_id = kinds[i].vendor, d.product_id = kinds[i].product, d.name = kinds[i].label;
+            d.Rumble = test_pad_rumble;
+        }
+    if (*type && !d.Rumble) rt_log("input: MP4_TEST_PAD type '%s' is not ps5, ps4, xbox or switch; a plain test gamepad", type);
     SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
     joy = id ? SDL_OpenJoystick(id) : NULL;
     if (!joy) {
@@ -929,6 +976,10 @@ int input_pad_layout(void) {
     return (int)__atomic_load_n(&pad_layout_shown, __ATOMIC_RELAXED);
 }
 
+int input_pad_sony(void) {
+    return (int)__atomic_load_n(&pad_sony, __ATOMIC_RELAXED);
+}
+
 int input_pad_label(int pad_id) {
     if (pad_id < PAD_SOUTH || pad_id > PAD_NORTH) return PAD_LABEL_NONE;
     return (int)__atomic_load_n(&pad_labels[pad_id - PAD_SOUTH], __ATOMIC_RELAXED);
@@ -991,6 +1042,133 @@ int input_rumble(uint16_t low, uint16_t high, uint32_t ms) {
                !tried ? (pad ? "the gamepad has no rumble" : "no gamepad") : ok ? "the gamepad took it" : SDL_GetError());
     if (tried && !ok && !plat_atomic_xchg(&said_fail, 1)) rt_log("input: rumble refused by the gamepad (%s)", SDL_GetError());
     return ok;
+}
+
+// ---- Country-Box Windows (issue #1): HD haptics on a DualSense connected by USB (MP4_HAPTICS=1, live).
+// A DualSense on a USB cable is also a 4-channel 48 kHz sound card: channels 1-2 are its headphone and speaker, 3-4
+// drive its left and right voice-coil actuators, which play a waveform as a Joy-Con's linear actuators play HD rumble.
+// So each side's two HD rumble bands (amplitude and frequency, as the game sends them) are played as two sines on that
+// side's channel, in an SDL audio stream on the controller's own sound device; channels 1-2 stay silent. While the stream
+// plays, input_rumble is not used (the motors' emulated rumble would play on the same actuators). Over Bluetooth there is
+// no sound device (the haptics then travel in the controller's own HID reports, which SDL does not expose), so normal
+// rumble is used, as on every other controller. The technique, not code, follows RenHDrum's notes (trzz1214/RenHDrum).
+// Sound device: a playback device whose name has "DualSense" or "Wireless Controller" and that has 4 channels or more.
+enum { HAP_RATE = 48000, HAP_CH = 4, HAP_CHUNK = 256 };
+#define HAP_STALE_NS 250000000ull   // a side the game has not updated for 250 ms is silent (as ov_input.c's rumble)
+typedef struct { float amp[2], freq[2]; uint64_t at; } HapticSide;   // band 0 low, 1 high
+static PlatMutex hap_lock = PLAT_MUTEX_INIT;   // hap_target, hap_gain (the game's thread and SDL's audio thread)
+static HapticSide hap_target[2];
+static float hap_gain = 1;
+static SDL_AudioStream *hap_stream;   // under lock (the gamepad lock)
+static SDL_JoystickID hap_pad;        // under lock: the gamepad the stream was opened (or tried) for, 0 none
+// SDL's audio thread only:
+static double hap_phase[2][2];
+static float hap_amp[2][2];
+
+static float hap_clamp(float v, float lo, float hi) { return v > lo ? (v < hi ? v : hi) : lo; }   // NaN -> lo
+
+static void SDLCALL hap_feed(void *userdata, SDL_AudioStream *st, int additional, int total) {
+    (void)userdata, (void)total;
+    HapticSide t[2];
+    float gain;
+    uint64_t now = plat_now_ns();
+    plat_mutex_lock(&hap_lock);
+    memcpy(t, hap_target, sizeof t);
+    gain = hap_gain;
+    plat_mutex_unlock(&hap_lock);
+    float want[2][2], freq[2][2];
+    for (int s = 0; s < 2; s++)
+        for (int b = 0; b < 2; b++) {
+            int live = t[s].at && now - t[s].at < HAP_STALE_NS;
+            want[s][b] = live ? hap_clamp(t[s].amp[b], 0, 1) * gain : 0;
+            freq[s][b] = hap_clamp(t[s].freq[b], 20, 1250);
+        }
+    float buf[HAP_CHUNK * HAP_CH];
+    for (int frames = additional / (int)(HAP_CH * sizeof(float)); frames > 0;) {
+        int n = frames < HAP_CHUNK ? frames : HAP_CHUNK;
+        for (int i = 0; i < n; i++) {
+            float *f = buf + i * HAP_CH;
+            f[0] = f[1] = 0;   // headphone / speaker: silent
+            for (int s = 0; s < 2; s++) {
+                float v = 0;
+                for (int b = 0; b < 2; b++) {
+                    hap_amp[s][b] += (want[s][b] - hap_amp[s][b]) * (1.0f / 96);   // ~2 ms glide: no clicks
+                    hap_phase[s][b] += 2 * 3.14159265358979 * freq[s][b] / HAP_RATE;
+                    if (hap_phase[s][b] > 2 * 3.14159265358979) hap_phase[s][b] -= 2 * 3.14159265358979;
+                    v += hap_amp[s][b] * (float)sin(hap_phase[s][b]);
+                }
+                f[2 + s] = hap_clamp(v, -1, 1);
+            }
+            for (int c = 4; c < HAP_CH; c++) f[c] = 0;
+        }
+        SDL_PutAudioStreamData(st, buf, n * HAP_CH * (int)sizeof(float));
+        frames -= n;
+    }
+}
+
+// Under lock: the sound device of a DualSense, 0 none (logged by the caller).
+static SDL_AudioDeviceID hap_device(char *name, size_t cap) {
+    int n = 0;
+    SDL_AudioDeviceID *ids = SDL_GetAudioPlaybackDevices(&n), got = 0;
+    for (int i = 0; ids && i < n && !got; i++) {
+        const char *nm = SDL_GetAudioDeviceName(ids[i]);
+        SDL_AudioSpec sp;
+        if (nm && (SDL_strcasestr(nm, "DualSense") || SDL_strcasestr(nm, "Wireless Controller")) &&
+            SDL_GetAudioDeviceFormat(ids[i], &sp, NULL) && sp.channels >= HAP_CH)
+            got = ids[i], snprintf(name, cap, "%s", nm);
+    }
+    SDL_free(ids);
+    return got;
+}
+
+// Under lock: opens or closes the stream for the gamepad in use (id 0: close). Logs each change once per gamepad.
+static void hap_select(SDL_JoystickID id) {
+    if (id == hap_pad) return;
+    if (hap_stream) {
+        SDL_DestroyAudioStream(hap_stream);
+        hap_stream = NULL;
+        rt_log("input: DualSense haptics stopped");
+    }
+    hap_pad = id;
+    if (!id) return;
+    char name[256] = "";
+    SDL_AudioDeviceID dev = SDL_InitSubSystem(SDL_INIT_AUDIO) ? hap_device(name, sizeof name) : 0;
+    if (!dev) {
+        rt_log("input: haptics on, but no DualSense sound device (USB) was found; normal rumble instead");
+        return;
+    }
+    SDL_AudioSpec spec = {SDL_AUDIO_F32, HAP_CH, HAP_RATE};
+    memset(hap_phase, 0, sizeof hap_phase);
+    memset(hap_amp, 0, sizeof hap_amp);
+    hap_stream = SDL_OpenAudioDeviceStream(dev, &spec, hap_feed, NULL);
+    if (hap_stream && !SDL_ResumeAudioStreamDevice(hap_stream)) SDL_DestroyAudioStream(hap_stream), hap_stream = NULL;
+    if (hap_stream) rt_log("input: DualSense haptics on \"%s\" (HD rumble played on its actuators)", name);
+    else rt_log("input: DualSense haptics: \"%s\" did not open (%s); normal rumble instead", name, SDL_GetError());
+}
+
+int input_haptics_enabled(void) {
+    return cfg_bool("MP4_HAPTICS");
+}
+
+int input_haptics(int side, float amp_low, float freq_low, float amp_high, float freq_high, float gain) {
+    static unsigned seen = ~0u;
+    static int on;
+    if (seen != cfg_version()) seen = cfg_version(), on = input_haptics_enabled();
+    plat_mutex_lock(&lock);
+    SDL_JoystickID id = 0;
+    // not over Bluetooth; a connection SDL cannot tell is tried too (the sound device only exists on a USB cable)
+    if (on && state == 1 && pad && SDL_GetGamepadType(pad) == SDL_GAMEPAD_TYPE_PS5 &&
+        SDL_GetGamepadConnectionState(pad) != SDL_JOYSTICK_CONNECTION_WIRELESS)
+        id = SDL_GetGamepadID(pad);
+    hap_select(id);
+    int active = hap_stream != NULL;
+    plat_mutex_unlock(&lock);
+    if (!active || side < 0 || side > 1) return active;
+    plat_mutex_lock(&hap_lock);
+    hap_target[side] = (HapticSide){{amp_low, amp_high}, {freq_low, freq_high}, plat_now_ns()};
+    hap_gain = gain;
+    plat_mutex_unlock(&hap_lock);
+    return 1;
 }
 
 // SDL gamepad sensor axes (SDL_sensor.h, a gamepad held in front of you): x to the right, y up out of the face (lying

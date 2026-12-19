@@ -232,7 +232,7 @@
       "label": "Button prompts",
       "group": "Returns HD",
       "in": "dkcrhd",
-      "help": "Automatic follows the controller you use.",
+      "help": "Automatic follows the controller you use (PlayStation controllers get cross as A). The games show Switch letters: with PlayStation, A is cross, B circle, X square, Y triangle.",
       "choices": [
         {
           "label": "Automatic",
@@ -247,6 +247,12 @@
           }
         },
         {
+          "label": "PlayStation",
+          "set": {
+            "pad_layout": "playstation"
+          }
+        },
+        {
           "label": "Nintendo",
           "set": {
             "pad_layout": "nintendo"
@@ -255,6 +261,30 @@
       ],
       "defaults": {
         "pad_layout": "auto"
+      }
+    },
+    {
+      "id": "rhd_haptics",
+      "label": "DualSense HD haptics",
+      "group": "Returns HD",
+      "in": "dkcrhd",
+      "help": "Experimental: with a DualSense on a USB cable, the HD rumble plays on its haptic motors. Bluetooth and other controllers keep the normal rumble.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "haptics": "0"
+          }
+        },
+        {
+          "label": "On (USB)",
+          "set": {
+            "haptics": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "haptics": "0"
       }
     },
     {
@@ -376,7 +406,7 @@
       "label": "Button prompts",
       "group": "Tropical Freeze",
       "in": "dkctf",
-      "help": "Automatic follows the controller you use.",
+      "help": "Automatic follows the controller you use (PlayStation controllers get cross as A). The games show Switch letters: with PlayStation, A is cross, B circle, X square, Y triangle.",
       "choices": [
         {
           "label": "Automatic",
@@ -391,6 +421,12 @@
           }
         },
         {
+          "label": "PlayStation",
+          "set": {
+            "pad_layout": "playstation"
+          }
+        },
+        {
           "label": "Nintendo",
           "set": {
             "pad_layout": "nintendo"
@@ -399,6 +435,90 @@
       ],
       "defaults": {
         "pad_layout": "auto"
+      }
+    },
+    {
+      "id": "tf_haptics",
+      "label": "DualSense HD haptics",
+      "group": "Tropical Freeze",
+      "in": "dkctf",
+      "help": "Experimental: with a DualSense on a USB cable, the HD rumble plays on its haptic motors. Bluetooth and other controllers keep the normal rumble.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "haptics": "0"
+          }
+        },
+        {
+          "label": "On (USB)",
+          "set": {
+            "haptics": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "haptics": "0"
+      }
+    },
+    {
+      "id": "tf_language",
+      "label": "Language",
+      "group": "Tropical Freeze",
+      "in": "dkctf",
+      "help": "The language of the game's text: English, French, German, Italian, Spanish or Japanese. Automatic follows the language of Windows.",
+      "choices": [
+        {
+          "label": "Automatic (Windows language)",
+          "set": {
+            "lang": ""
+          }
+        },
+        {
+          "label": "English",
+          "set": {
+            "lang": "en-US"
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "lang": "fr"
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "lang": "de"
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "lang": "it"
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "lang": "es"
+          }
+        },
+        {
+          "label": "Español (Latinoamérica)",
+          "set": {
+            "lang": "es-419"
+          }
+        },
+        {
+          "label": "日本語",
+          "set": {
+            "lang": "ja"
+          }
+        }
+      ],
+      "defaults": {
+        "lang": ""
       }
     }
   ],

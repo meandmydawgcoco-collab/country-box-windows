@@ -44,7 +44,7 @@ static const char *const known[] = {
     "BIND_ZL", "BIND_ZR", "AUDIO_AUX", "COLOR", "MUTE_UNFOCUSED", "INFINITE_LIVES", "SHAKE", "RESTART_KEY", "BLOCK_VIEWS_3D", "BREAK_AT", "BREAK_BRIEF", "BREAK_COUNT", "BREAK_FOLLOW", "BREAK_WATCH", "CLOTH_REALTIME", "CORE_DIAG", "CRIT", "CRIT_OUT", "DEPTH_CLAMP", "DESC_TEMPLATE", "DUMP", "DUMP_BUF", "DUMP_DIR", "DUMP_DRAWS", "DUMP_LOG", "DUMP_VB", "DUMP_WHEN", "DUMP_XFB_PROBE",
     "EXEFS", "FEEDBACK", "FIX_C0", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FLIGHT_FRAMES", "FLIGHT_SPIKE_MS",
     "FLIGHT_THUMBS", "FPS60", "FPS_LIMIT", "FREEZE_IDLE", "FREE_CORES", "NO_WRITE_WATCH", "FULLSCREEN", "GPL", "GPL_DRAW_BUILD", "GPL_LOG", "GPU", "GPU_AHEAD", "GPU_DELAY", "LOD_MAX", "SPARSE_TILES", "DUMP_VPOOL", "FRONT_FLIP", "XFB_LOG",
-    "GPU_INDEX", "GPU_NAME", "HIGHFPS_FIX", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LIB_PREBUILD",
+    "GPU_INDEX", "GPU_NAME", "HAPTICS", "HIGHFPS_FIX", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LIB_PREBUILD",
     "LIB_PREBUILD_KEEP", "LIB_PREBUILD_THREADS", "LOCALE", "LOD_GUARD", "MEMORY", "MENU_LANG", "MENU_TEST",
     "MENU_TEST_DIR", "MENU_TEST_SET", "MINIMAL_LAYOUT", "MIRROR_GAP", "MOTION", "MOUSE_SENS", "MOVIE_AUDIO", "MOVIE_EOS_BT", "MOVIE_HOST", "MOVIE_PACE",
     "OQ_LOG", "ONE_PER_CORE", "OPERATION_MODE", "OUTPUT_RES", "PAD_LAYOUT", "PATCH_OUTPUT", "PATCH_SCENE", "PERF_OVERLAY", "PERF_SLOW_MS", "PIPELINE_CACHE", "PIPE_MEMO", "PIPE_PREBUILD", "PIPE_SKIP", "PIPE_SYNC", "PIPE_WAIT",
@@ -68,7 +68,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"SHARPNESS", "display"}, {"ASPECT", "display"}, {"ANISOTROPY", "display"},
     {"MENU_LANG", "language"}, {"LANG", "language"}, {"OPERATION_MODE", "language"},
     {"VOLUME", "audio"}, {"MUTE_UNFOCUSED", "audio"}, {"AUDIO_CHANNELS", "audio"}, {"INFINITE_LIVES", "game"}, {"SHAKE", "game"}, {"RESTART_KEY", "game"}, {"COLOR", "display"},
-    {"MOTION", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"},
+    {"MOTION", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"}, {"HAPTICS", "input"},
     {"PAD_LAYOUT", "input"}, {"STICK_DEADZONE", "input"}, {"MOUSE_SENS", "input"}, {"INPUT_RECORD", "input"},
     {"BIND_A", "input"}, {"BIND_B", "input"}, {"BIND_X", "input"}, {"BIND_Y", "input"}, {"BIND_LCLICK", "input"},
     {"BIND_RCLICK", "input"}, {"BIND_L", "input"}, {"BIND_R", "input"}, {"BIND_ZL", "input"}, {"BIND_ZR", "input"},
@@ -114,8 +114,9 @@ static const CfgMeta metas[] = {
     {"VOLUME", "100", "0..100", LIVE}, {"MUTE_UNFOCUSED", "1", "0|1", LIVE},   // Country-Box Windows: audio_mixer.c
     {"AUDIO_CHANNELS", "auto", "auto|2|6", RESTART},   // Country-Box Windows: audio_mixer.c host_channels
     {"MOTION", "1", "0|1", LIVE}, {"RUMBLE_STRENGTH", "130", "0..300", LIVE}, {"RUMBLE_CURVE", "0.6", "0.2..1.5", LIVE},
-    {"RUMBLE_TRIGGERS", "0", "0|1", LIVE}, {"PAD_LAYOUT", "auto", "auto|nintendo|xbox|xbox_prompts", LIVE},
+    {"RUMBLE_TRIGGERS", "0", "0|1", LIVE}, {"PAD_LAYOUT", "auto", "auto|nintendo|xbox|playstation|xbox_prompts", LIVE},
     {"STICK_DEADZONE", "8", "0..50", LIVE}, {"MOUSE_SENS", "1", "0..10", LIVE},
+    {"HAPTICS", "0", "0|1", LIVE},   // Country-Box Windows (issue #1): input_sdl.c, DualSense haptics over USB
     {"MENU_LANG", "", "en|ru", LIVE},
     // Country-Box Windows: Returns HD gameplay options (dkcr_remaster.c)
     {"INFINITE_LIVES", "0", "0|1", LIVE}, {"SHAKE", "100", "0..100", LIVE}, {"RESTART_KEY", "1", "0|1", LIVE},

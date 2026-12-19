@@ -81,7 +81,8 @@ int input_map_bind(const char *button, const char *list);
 // Applies the MP4_BIND_<action> settings (cfg_get) over the defaults: at start, and again when one of them changes.
 void input_map_configure(void);
 
-// The layout for a MP4_PAD_LAYOUT value: "nintendo" or "xbox" (any case); "xbox_prompts" is the Nintendo layout with
+// The layout for a MP4_PAD_LAYOUT value: "nintendo" or "xbox" (any case); "playstation" maps as "xbox" (cross is A,
+// circle B, square X, triangle Y: the Xbox positions; only the host's own button names differ); "xbox_prompts" is the Nintendo layout with
 // the A/B and X/Y prompts swapped (runtime/romfs.c overlay_init), so the buttons map as "nintendo". Anything else
 // ("auto", NULL) picks Nintendo when the pad's east button is labelled A (a Switch Pro Controller, a GuliKit) and Xbox
 // otherwise.

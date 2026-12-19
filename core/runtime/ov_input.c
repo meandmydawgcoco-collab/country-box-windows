@@ -348,6 +348,7 @@ static VibrationValue vib_last[2] = {{0, 160, 0, 320}, {0, 160, 0, 320}};   // v
 static uint64_t vib_at[2], sent_at;                                          // vib_lock
 static uint16_t sent_low, sent_high;                                         // vib_lock
 static int vib_allowed = 1;                                                  // vib_lock: PermitVibration
+static int vib_haptics;   // vib_lock: the last value went to a DualSense's haptics (input_haptics), the motors stay off
 
 static float clamp01(float v) { return v > 0 ? (v < 1 ? v : 1) : 0; }   // NaN -> 0
 // Share of a band at f Hz that goes to the light (high-frequency, right) motor: none at 160 Hz and below (the low band's
@@ -370,7 +371,7 @@ static void rumble_update(uint64_t now) {
         if (h > heavy) heavy = h;
         if (l > light) light = l;
     }
-    uint16_t lo = motor(clamp01(heavy)), hi = motor(clamp01(light));
+    uint16_t lo = vib_haptics ? 0 : motor(clamp01(heavy)), hi = vib_haptics ? 0 : motor(clamp01(light));
     int changed = lo != sent_low || hi != sent_high, on = lo || hi;
     if (changed ? on && now - sent_at < RUMBLE_MIN_GAP_NS : !on || now - sent_at < RUMBLE_REFRESH_NS) return;
     input_rumble(lo, hi, on ? RUMBLE_MS : 0);
@@ -393,6 +394,10 @@ static void play(int side, const VibrationValue *v) {
     pthread_rwlock_wrlock(&vib_lock);
     vib_last[side] = c;
     vib_at[side] = now;
+    // Country-Box Windows (issue #1): a DualSense on USB plays the value itself (MP4_HAPTICS); strength 130 % is 1:1
+    rumble_cfg();
+    VibrationValue h = vib_allowed ? c : vib_neutral;
+    vib_haptics = input_haptics(side, h.amp_low, h.freq_low, h.amp_high, h.freq_high, rumble_strength / 1.3f);
     rumble_update(now);
     pthread_rwlock_unlock(&vib_lock);
 }

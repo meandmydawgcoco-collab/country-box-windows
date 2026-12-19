@@ -34,6 +34,9 @@ int input_pad_layout(void);
 enum { PAD_LABEL_NONE, PAD_LABEL_A, PAD_LABEL_B, PAD_LABEL_X, PAD_LABEL_Y, PAD_LABEL_CROSS, PAD_LABEL_CIRCLE,
        PAD_LABEL_SQUARE, PAD_LABEL_TRIANGLE };
 int input_pad_label(int pad);
+// Country-Box Windows (issue #1): 1 when the open gamepad is a PlayStation controller (SDL's type PS3, PS4 or PS5, or a
+// cross on its south button), else 0 (also without a gamepad). Any thread.
+int input_pad_sony(void);
 // The menu's remapping rows (Controls tab). input_map_snapshot copies the tables in effect (after any changed MP4_BIND_* line).
 // input_capture polls the keys, the mouse buttons and the gamepad for a press: reset 1 takes what is held now as the
 // start (a held key counts once released and pressed again) and returns NONE; then it returns KEY or PAD with *id the
@@ -72,6 +75,12 @@ int input_rumble(uint16_t low, uint16_t high, uint32_t ms);
 uint16_t rumble_motor(float a, float curve, float strength);
 // MP4_RUMBLE_TRIGGERS=1: input_rumble also drives the impulse triggers (Xbox) with the high motor's value.
 int input_rumble_triggers_enabled(void);
+// Country-Box Windows (issue #1): MP4_HAPTICS=1 plays the game's HD rumble on the actuators of a DualSense connected
+// by USB (its sound device, input_sdl.c). input_haptics hands one side's (0 left, 1 right) vibration value to it, the
+// amplitudes times gain; 1 while the haptics play (the caller then leaves input_rumble silent), 0 when they are off or
+// cannot play on this gamepad (Bluetooth, another controller, no sound device). Callable from any thread.
+int input_haptics_enabled(void);
+int input_haptics(int side, float amp_low, float freq_low, float amp_high, float freq_high, float gain);
 
 // Motion (MP4_MOTION=0 turns it off, live). input_motion_start starts the sensor thread once: every 4 ms it reads the
 // gamepad's gyro and accelerometer (when it has them) and feeds motion_global(). Callable from any thread.

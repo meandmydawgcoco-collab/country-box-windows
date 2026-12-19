@@ -121,10 +121,14 @@ static const char *const text_en[UI_TEXT_COUNT] = {
                                 "labelled on an Xbox controller (cross on a PlayStation controller). Automatic picks "
                                 "Nintendo for controllers with Nintendo labels and Xbox for the others. Xbox prompts: "
                                 "A is the right one as with Nintendo, and the game shows the Xbox labels (B for A, A "
-                                "for B, Y for X, X for Y); the prompts change after a restart. The letters are part of the "
+                                "for B, Y for X, X for Y); the prompts change after a restart. PlayStation: the Xbox "
+                                "positions with PlayStation names, cross is A, circle B, square X, triangle Y; Automatic "
+                                "picks it for PlayStation controllers. The games only draw Switch letters, so on screen "
+                                "A means cross, B circle, X square and Y triangle. The letters are part of the "
                                  "game's files, so a button you remap in Controls keeps the old letter on screen.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Automatic", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Nintendo (A right)",
     [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox (A bottom)", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Xbox prompts (A right)",
+    [UI_MENU_PAD_LAYOUT_PLAYSTATION] = "PlayStation (A = cross)",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "in use: %s",
     [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "prompt files missing: run the setup again",
     [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "prompts change after restart",
@@ -283,6 +287,14 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_SET_SHAKE_DESC] = "How strongly the camera shakes (ground pounds, bosses, explosions). 0 % turns it off.",
     [UI_SET_RESTART_KEY] = "Instant restart",
     [UI_SET_RESTART_KEY_DESC] = "Backspace, or both stick clicks on a controller, restarts the level at once.",
+    [UI_SET_HAPTICS] = "DualSense haptics",
+    [UI_SET_HAPTICS_DESC] = "Experimental. With a DualSense connected by USB cable, the game's HD rumble plays on the "
+                            "controller's haptic motors, as on a Switch, instead of the plain rumble. Over Bluetooth, and "
+                            "with other controllers, the plain rumble is used. Vibration strength applies to both.",
+    [UI_SET_GAME_LANG_DESC_TF] = "The language of the game's text: English, French, German, Italian, Spanish (Spain or "
+                                 "Latin America) or Japanese. Automatic follows the language of Windows (English when "
+                                 "the game does not have it). Takes effect at the next start.",
+    [UI_SET_LANG_ES_419] = "Español (Latinoamérica)",
     [UI_SET_DISPLAY_MODE] = "Display mode",
     [UI_SET_DISPLAY_MODE_DESC] = "Windowed, or borderless fullscreen over the whole display. F11 switches.",
     [UI_SET_MODE_WINDOWED] = "Windowed", [UI_SET_MODE_BORDERLESS] = "Borderless fullscreen",
@@ -409,11 +421,15 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
                                 "подписано на контроллере Xbox (крест на контроллере PlayStation). Автоматически: "
                                 "Nintendo для контроллеров с подписями Nintendo, Xbox для остальных. Подсказки Xbox: "
                                 "A справа, как в Nintendo, а игра показывает надписи Xbox (B вместо A, A вместо B, Y "
-                                "вместо X, X вместо Y); подсказки меняются после перезапуска. Буквы записаны в файлах "
+                                "вместо X, X вместо Y); подсказки меняются после перезапуска. PlayStation: положения "
+                                "Xbox с названиями PlayStation, крест — A, круг — B, квадрат — X, треугольник — Y; "
+                                "автоматически выбирается для контроллеров PlayStation. Игры рисуют только буквы Switch, "
+                                "поэтому на экране A — крест, B — круг, X — квадрат, Y — треугольник. Буквы записаны в файлах "
                                  "игры, поэтому у кнопки, переназначенной на вкладке управления, на экране остаётся "
                                  "прежняя буква.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Автоматически", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Nintendo (A справа)",
     [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox (A снизу)", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Подсказки Xbox (A справа)",
+    [UI_MENU_PAD_LAYOUT_PLAYSTATION] = "PlayStation (A = крест)",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "сейчас: %s",
     [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "нет файлов подсказок: запустите установку снова",
     [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "подсказки сменятся после перезапуска",
@@ -577,6 +593,13 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_SET_SHAKE_DESC] = "Сила тряски камеры (удары, боссы, взрывы). 0 % выключает её.",
     [UI_SET_RESTART_KEY] = "Быстрый перезапуск",
     [UI_SET_RESTART_KEY_DESC] = "Backspace или оба нажатия стиков на контроллере сразу перезапускают уровень.",
+    [UI_SET_HAPTICS] = "Тактильность DualSense",
+    [UI_SET_HAPTICS_DESC] = "Экспериментально. Если DualSense подключён кабелем USB, HD-вибрация игры воспроизводится "
+                            "на тактильных моторах контроллера, как на Switch, вместо обычной вибрации. По Bluetooth и "
+                            "на других контроллерах работает обычная вибрация. Сила вибрации действует на обе.",
+    [UI_SET_GAME_LANG_DESC_TF] = "Язык текста игры: английский, французский, немецкий, итальянский, испанский (Испания "
+                                 "или Латинская Америка) или японский. Автоматически: язык Windows (английский, если в "
+                                 "игре его нет). Действует после перезапуска.",
     [UI_SET_DISPLAY_MODE] = "Режим экрана",
     [UI_SET_DISPLAY_MODE_DESC] = "В окне или во весь экран без рамки. F11 переключает.",
     [UI_SET_MODE_WINDOWED] = "В окне", [UI_SET_MODE_BORDERLESS] = "Во весь экран без рамки",
