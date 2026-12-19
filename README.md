@@ -2,6 +2,12 @@
 
 # Country-Box Windows
 
+> [!WARNING]
+> **NEVER run random, untrusted PowerShell scripts from strangers.** Not from issues, comments, Discord or videos.
+> A command like `iex (irm ...)` downloads and runs a program from someone else's site, and can take over your PC.
+> This project never asks you to paste one: the only PowerShell it uses is in its own files and releases.
+> If a comment tells you to run one, don't, and report it.
+
 > **This is a Windows-focused fork of [zWalt01/Country-Box](https://github.com/zWalt01/Country-Box)**, by
 > meandmydawgcoco-collab, made with Claude (Anthropic) through Claude Code. The port itself, and all credit for it,
 > belongs to zWalt01 and Country-Box's contributors (MIT). This fork merges Windows fixes that are still waiting as
