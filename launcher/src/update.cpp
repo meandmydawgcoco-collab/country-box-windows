@@ -299,7 +299,8 @@ std::string update_api_url(const std::string &home) {
     if (e && *e) return e;
     std::string ini = update_ini_value(home, "api_url");
     if (!ini.empty()) return ini;
-    return "https://api.github.com/repos/zWalt01/Country-Box/releases/latest";
+    // this fork's own releases: the original project's do not have its changes
+    return "https://api.github.com/repos/meandmydawgcoco-collab/country-box-windows/releases/latest";
 }
 
 std::string update_ensure_dir(const std::string &home, const char *leaf, std::string *err) {

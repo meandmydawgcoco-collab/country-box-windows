@@ -86,4 +86,4 @@ private:
 
 std::string launcher_home(const std::string &override_dir);
 std::string launcher_version();       // VERSION at build time
-int version_compare(const std::string &a, const std::string &b);   // dotted numbers: <0, 0, >0
+int version_compare(const std::string &a, const std::string &b);   // dotted numbers, then "-win.N": <0, 0, >0

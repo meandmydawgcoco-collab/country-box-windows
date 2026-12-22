@@ -40,7 +40,10 @@ int version_compare(const std::string &a, const std::string &b) {
         if (*q == '.') q++;
         if ((*p && !isdigit((unsigned char)*p)) || (*q && !isdigit((unsigned char)*q))) break;
     }
-    return 0;
+    // Country-Box Windows: 1.0.12-win.9 < 1.0.12-win.10 (this fork's releases of one version; none counts as win.0)
+    auto win = [](const char *s) { return strncmp(s, "-win.", 5) ? 0L : strtol(s + 5, nullptr, 10); };
+    long x = win(p), y = win(q);
+    return x == y ? 0 : x < y ? -1 : 1;
 }
 
 const char *game_state_name(GameState s) {

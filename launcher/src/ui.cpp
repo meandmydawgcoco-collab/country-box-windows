@@ -2,6 +2,7 @@
 // the window's scale; everything is placed by hand and drawn with draw lists, the widgets are Dear ImGui items so the
 // controller's navigation and the mouse both work on them.
 #include "glyphs.h"
+#include "lang.h"
 #include "rtl.h"
 #include "ui.h"
 
@@ -70,11 +71,48 @@ static void buttons_new_frame() {
     g_buttons_cur.clear();
 }
 
+// Chinese and Japanese lines may break between any two characters, not only at spaces; a closing mark stays with the
+// character before it and an opening one with the next. Dear ImGui only breaks at spaces.
+static bool cjk(unsigned c) { return (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF); }
+static bool cjk_in(const std::string &s) {
+    for (unsigned char c : s)
+        if (c >= 0xE2 && c <= 0xEF && c != 0xE2) return true;
+    return false;
+}
+static std::string cjk_wrap(ImFont *f, const std::string &s, float wrap) {
+    static const std::string closing = "。，、；：！？）》”’…·,.;:!?)", opening = "（《“‘(";
+    auto one_of = [](const std::string &set, const std::string &c) { return !c.empty() && set.find(c) != std::string::npos; };
+    std::string out, prev;
+    size_t line = 0, brk = std::string::npos;   // where the line starts in out, and its last place to break
+    float w = 0, w_brk = 0;
+    unsigned before = 0;
+    for (const char *p = s.c_str(); *p;) {
+        unsigned c = 0;
+        int n = ImTextCharFromUtf8(&c, p, nullptr);
+        std::string ch(p, n);
+        p += n;
+        if (c == '\n') {
+            out += ch, line = out.size(), brk = std::string::npos, w = 0, prev.clear(), before = 0;
+            continue;
+        }
+        if (out.size() > line && (before == ' ' || ((cjk(c) || cjk(before)) && !one_of(closing, ch) && !one_of(opening, prev))))
+            brk = out.size(), w_brk = w;
+        float a = f->GetCharAdvance((ImWchar)c);
+        if (w + a > wrap && c != ' ' && out.size() > line) {
+            if (brk == std::string::npos) brk = out.size(), w_brk = w;   // one word wider than the line
+            out.insert(brk, "\n");
+            line = brk + 1, w -= w_brk, brk = std::string::npos;
+        }
+        out += ch, w += a, prev = ch, before = c;
+    }
+    return out;
+}
+
 // s as it is to be drawn: right-to-left text reordered and joined. With a wrap width the lines are broken first, on the
 // text in reading order, so a long name continues on the next line and not the previous one.
 static std::string to_show(ImFont *f, const std::string &s, float wrap = 0) {
     glyphs_want(s);
-    if (!rtl_needed(s)) return s;
+    if (!rtl_needed(s)) return wrap > 0 && cjk_in(s) ? cjk_wrap(f, s, wrap) : s;
     std::string all = rtl_shape(s), out;
     glyphs_want(all);
     const char *p = all.c_str(), *end = p + all.size();
@@ -96,7 +134,8 @@ static std::string to_show(ImFont *f, const std::string &s, float wrap = 0) {
 }
 
 // Text helpers on the window's draw list
-static void text_at(ImFont *f, ImVec2 p, ImU32 col, const std::string &s, float wrap = 0) {
+static void text_at(ImFont *f, ImVec2 p, ImU32 col, const std::string &english, float wrap = 0) {
+    const std::string s = tr(english);
     std::string v = to_show(f, s, wrap);
     if (v != s) wrap = 0;   // already broken into lines
     ImVec2 sz = f->CalcTextSizeA(f->FontSize, 1e9f, wrap, v.c_str());
@@ -109,7 +148,8 @@ static void text_at(ImFont *f, ImVec2 p, ImU32 col, const std::string &s, float 
     } else
         ImGui::GetWindowDrawList()->AddText(f, f->FontSize, p, col, v.c_str(), nullptr, wrap);
 }
-static ImVec2 text_size(ImFont *f, const std::string &s, float wrap = 0) {
+static ImVec2 text_size(ImFont *f, const std::string &english, float wrap = 0) {
+    const std::string s = tr(english);
     std::string v = to_show(f, s, wrap);
     return f->CalcTextSizeA(f->FontSize, 1e9f, v != s ? 0 : wrap, v.c_str());
 }
@@ -153,8 +193,8 @@ Ui::~Ui() {
 }
 
 void Ui::toast(const std::string &text, ImU32 col) {
-    glyphs_want(text);
-    toast_ = text;
+    toast_ = tr(text);
+    glyphs_want(toast_);
     toast_col_ = col;
     toast_until_ = t_ + 4.0f;
 }
@@ -194,7 +234,7 @@ bool Ui::button(const char *id, const char *label, ImVec2 pos, ImVec2 size, ImU3
     dl->AddRect(mn, mx, mix(base, IM_COL32(0, 0, 0, 255), 0.45f), r, 0, 2 * s_);
     ImFont *f = font ? font : fonts.body;
     ImU32 tc = !enabled ? IM_COL32(150, 160, 150, 255) : luminance(col) > 0.55f ? art::kInk : art::kCream;
-    std::string l = label;
+    std::string l = tr(label);
     ImVec2 ts = text_size(f, l);
     dl->AddText(f, f->FontSize, V(mn.x + (size.x - ts.x) * 0.5f, mn.y + (size.y - ts.y) * 0.5f), tc, to_show(f, l).c_str());   // its own label
     return pressed && enabled;
@@ -271,6 +311,7 @@ void Ui::frame(float scale, float t) {
 
     float header_h = 150 * s_, tabs_y = 160 * s_, content_y = 244 * s_, footer_h = 58 * s_;
     draw_header(V(0, 0), V(W.x, header_h));
+    if (flow_ == Flow::None) draw_language(W);
     ImVec2 cmn(0, content_y), cmx(W.x, W.y - footer_h);
     if (flow_ == Flow::None) {
         draw_tabs(tabs_y);
@@ -334,6 +375,19 @@ void Ui::draw_header(ImVec2 mn, ImVec2 mx) {
     text_at(lf, V(tx, ty), art::kBanana, title);
     std::string sub = "Native ports from your own copy";
     text_at(fonts.small, V(tx + 4 * s_, ty + ts.y - 4 * s_), alpha(art::kCream, 0.85f), sub);
+}
+
+// The other language's name, top right; the choice is kept in update.ini
+void Ui::draw_language(ImVec2 mx) {
+    if (!lang_zh_possible()) return;
+    int keep = focus_;   // like the tabs, never the first focus
+    focus_ = 0;
+    if (button("##lang", lang_zh() ? "English" : "中文", V(mx.x - 148 * s_, 22 * s_), V(120 * s_, 42 * s_), kButton, true, fonts.small)) {
+        const char *to = lang_zh() ? "en" : "zh";
+        lang_set(to);
+        if (!update_ini_set(lib_.home(), "language", to)) toast("The setting could not be saved.", art::kBad);
+    }
+    focus_ = keep;
 }
 
 void Ui::draw_tabs(float y) {
@@ -404,7 +458,7 @@ void Ui::draw_running(ImVec2 mn, ImVec2 mx) {
         if (g.pid > 0) name = g.manifest ? g.manifest->name : g.id;
     ImVec2 c((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f);
     art::spinner(dl, V(c.x, c.y - 60 * s_), 34 * s_, t_, art::kBanana, 7 * s_);
-    std::string l1 = name + " is running", l2 = "Close the game to come back here.";
+    std::string l1 = tr(name + " is running"), l2 = tr("Close the game to come back here.");
     dl->AddText(fonts.big, fonts.big->FontSize, V(c.x - text_size(fonts.big, l1).x * 0.5f, c.y), art::kCream, to_show(fonts.big, l1).c_str());
     dl->AddText(fonts.body, fonts.body->FontSize, V(c.x - text_size(fonts.body, l2).x * 0.5f, c.y + 52 * s_), alpha(art::kCream, 0.8f), l2.c_str());
 }
@@ -703,14 +757,14 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
         cl->AddText(fonts.body, fonts.body->FontSize, V(p.x + 64 * s_, p.y + (rh - fonts.body->FontSize) * 0.5f), art::kCream, to_show(fonts.body, label).c_str());
         if (e && e->copy && !browse_import_ && !browse_library_) {
             const Manifest *gm = e->game.empty() ? nullptr : manifest_get(e->game);
-            std::string tag = gm ? "Game copy: " + gm->name : "Game copy (not a supported game)";
+            std::string tag = tr(gm ? "Game copy: " + gm->name : "Game copy (not a supported game)");
             ImVec2 ts = text_size(fonts.small, tag);
             ImVec2 t0(p.x + rw - ts.x - 34 * s_, p.y + (rh - ts.y) * 0.5f - 5 * s_);
             cl->AddRectFilled(t0, V(t0.x + ts.x + 22 * s_, t0.y + ts.y + 10 * s_), gm ? IM_COL32(70, 120, 40, 255) : IM_COL32(110, 70, 30, 255), 20 * s_);
             cl->AddText(fonts.small, fonts.small->FontSize, V(t0.x + 11 * s_, t0.y + 5 * s_), art::kCream, tag.c_str());
         }
         if (e && e->build && browse_import_) {
-            std::string tag = "Country-Box build";
+            std::string tag = tr("Country-Box build");
             ImVec2 ts = text_size(fonts.small, tag);
             ImVec2 t0(p.x + rw - ts.x - 34 * s_, p.y + (rh - ts.y) * 0.5f - 5 * s_);
             cl->AddRectFilled(t0, V(t0.x + ts.x + 22 * s_, t0.y + ts.y + 10 * s_), IM_COL32(70, 120, 40, 255), 20 * s_);
@@ -720,16 +774,18 @@ void Ui::draw_browse(ImVec2 mn, ImVec2 mx) {
         return pressed;
     };
     ImGui::SetCursorPos(V(0, 8 * s_));   // the child's own coordinates, so the rows move with its scroll
-    if (dir_ != "/" && row("##up", "..  (up one folder)", nullptr)) go = path_utf8(fs::path(dir_).parent_path());
+    if (dir_ != "/" && row("##up", tr("..  (up one folder)"), nullptr)) go = path_utf8(fs::path(dir_).parent_path());
     for (size_t i = 0; i < entries_.size(); i++) {
         if (row("##d" + std::to_string(i), entries_[i].name, &entries_[i])) {
             if (!browse_import_ && !browse_library_ && entries_[i].copy) start_check(flow_game_, entries_[i].path);
             else go = entries_[i].path;
         }
     }
+    std::string none = tr(browse_note_.empty() ? "No folders here." : browse_note_);
+    glyphs_want(none);
     if (entries_.empty())
         ImGui::GetWindowDrawList()->AddText(fonts.small, fonts.small->FontSize, V(lx + 24 * s_, ImGui::GetCursorScreenPos().y + 12 * s_), art::kMuted,
-                                             browse_note_.empty() ? "No folders here." : browse_note_.c_str());
+                                             none.c_str());
     ImGui::Dummy(V(1, 8 * s_));
     ImGui::EndChild();
     ImGui::PopStyleVar(3);
@@ -1238,23 +1294,25 @@ void Ui::draw_prep_notice(ImVec2 mn, ImVec2 mx) {
                                                ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav);
     ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());   // drawn over the screen, focus stays on Done
     ImGui::PushFont(fonts.big);
-    ImGui::TextColored(ImColor(art::kBanana), "Preparing stopped");
+    ImGui::TextColored(ImColor(art::kBanana), "%s", tr("Preparing stopped").c_str());
     ImGui::PopFont();
     ImGui::PushFont(fonts.body);
     ImGui::PushTextWrapPos(0.0f);
-    glyphs_want(out.headline);
-    glyphs_want(out.explain);
-    glyphs_want(out.hint);
+    std::string headline = tr(out.headline), explain = tr(out.explain), hint = tr(out.hint);
+    glyphs_want(tr("Preparing stopped"));
+    glyphs_want(headline);
+    glyphs_want(explain);
+    glyphs_want(hint);
     glyphs_want(out.log);
-    ImGui::TextUnformatted(to_show(fonts.big, out.headline, ImGui::GetContentRegionAvail().x).c_str());
+    ImGui::TextUnformatted(to_show(fonts.big, headline, ImGui::GetContentRegionAvail().x).c_str());
     ImGui::PopFont();
     ImGui::PushFont(fonts.small);
-    if (!out.explain.empty()) ImGui::TextColored(ImColor(art::kMuted), "%s", to_show(fonts.small, out.explain, ImGui::GetContentRegionAvail().x).c_str());
+    if (!out.explain.empty()) ImGui::TextColored(ImColor(art::kMuted), "%s", to_show(fonts.small, explain, ImGui::GetContentRegionAvail().x).c_str());
     ImGui::PopTextWrapPos();
     if (!out.hint.empty()) {
         ImGui::Spacing();
         static std::string hint_buf;
-        hint_buf = out.hint;
+        hint_buf = hint;
         float lines = 1.0f;
         for (char ch : hint_buf) lines += ch == '\n';
         float boxh = std::min(ImGui::GetContentRegionAvail().y - ImGui::GetTextLineHeightWithSpacing() * 2.5f,
@@ -1264,7 +1322,7 @@ void Ui::draw_prep_notice(ImVec2 mn, ImVec2 mx) {
     }
     if (!out.log.empty()) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(ImColor(alpha(art::kCream, 0.55f)), "%s", to_show(fonts.small, "Log: " + out.log, ImGui::GetContentRegionAvail().x).c_str());
+        ImGui::TextColored(ImColor(alpha(art::kCream, 0.55f)), "%s", to_show(fonts.small, tr("Log: " + out.log), ImGui::GetContentRegionAvail().x).c_str());
         ImGui::PopTextWrapPos();
     }
     ImGui::PopFont();
@@ -1455,7 +1513,7 @@ void Ui::show_update_ask() {
 void Ui::start_update() {
     if (!update_info_.available || update_ || under_recomplauncher()) return;
 #ifdef _WIN32
-    SDL_OpenURL("https://github.com/zWalt01/Country-Box/releases/latest");
+    SDL_OpenURL("https://github.com/meandmydawgcoco-collab/country-box-windows/releases/latest");
     toast("Extract the new ZIP over your Country-Box folder.", art::kGood);
     if (flow_ == Flow::UpdateAsk) finish_flow();
     return;
@@ -1808,12 +1866,12 @@ void Ui::draw_settings(ImVec2 mn, ImVec2 mx) {
         } else if (i % 2 == 0) dl->AddRectFilled(p, V(p.x + rw, p.y + rh), IM_COL32(255, 255, 255, 8), 12 * s_);
         ImU32 tc = locked ? art::kMuted : art::kCream;
         float ty = p.y + (rh - fonts.body->FontSize) * 0.5f;
-        dl->AddText(fonts.body, fonts.body->FontSize, V(p.x + 20 * s_, ty), tc, row["label"].s().c_str());
+        dl->AddText(fonts.body, fonts.body->FontSize, V(p.x + 20 * s_, ty), tc, tr(row["label"].s()).c_str());
         float lx = p.x + 20 * s_ + text_size(fonts.body, row["label"].s()).x + 14 * s_;
         auto chip = [&](const char *t, ImU32 c) {
             ImVec2 ts = text_size(fonts.small, t);
             dl->AddRect(V(lx, ty - 1 * s_), V(lx + ts.x + 18 * s_, ty + ts.y + 3 * s_), c, 20 * s_, 0, 2 * s_);
-            dl->AddText(fonts.small, fonts.small->FontSize, V(lx + 9 * s_, ty + 1 * s_), c, t);
+            dl->AddText(fonts.small, fonts.small->FontSize, V(lx + 9 * s_, ty + 1 * s_), c, tr(t).c_str());
             lx += ts.x + 28 * s_;
         };
         if (row["restart"].truthy()) chip("next start", art::kInfo);
@@ -1840,7 +1898,7 @@ void Ui::draw_settings(ImVec2 mn, ImVec2 mx) {
             if (!row["unavailable"].is_null()) shown = "Not available yet";
             ImVec2 ts = text_size(fonts.body, shown);
             dl->AddRectFilled(v0, v1, IM_COL32(0, 0, 0, 110), 10 * s_);
-            dl->AddText(fonts.body, fonts.body->FontSize, V((v0.x + v1.x - ts.x) * 0.5f, vcy - ts.y * 0.5f), tc, shown.c_str());
+            dl->AddText(fonts.body, fonts.body->FontSize, V((v0.x + v1.x - ts.x) * 0.5f, vcy - ts.y * 0.5f), tc, tr(shown).c_str());
         }
         if (!locked) {
             auto can_step = [&](int dir) {
@@ -1896,7 +1954,7 @@ void Ui::draw_settings(ImVec2 mn, ImVec2 mx) {
             const Json &o = row["options"][k];
             if (!o["unavailable"].is_null()) {
                 std::string &v = reasons[o["unavailable"].s()];
-                v += (v.empty() ? "" : ", ") + o["label"].s();
+                v += (v.empty() ? "" : ", ") + tr(o["label"].s());
             }
         }
         float tw = pmx.x - pad - x - 32 * s_;

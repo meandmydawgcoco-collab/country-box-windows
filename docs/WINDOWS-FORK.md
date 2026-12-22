@@ -20,6 +20,7 @@ no game files, keys or decryption tools in this repository or its releases.
 | Your copy checked file by file (Returns HD 1.0.0 / 1.1.0, Tropical Freeze 1.0.0 / 1.0.2) | upstream `--add` / `--verify` |
 | Level warp, Tropical Freeze traversal bot, freeze watchdog, level sweep with frame-time report | upstream test tools (`CB_TF_WARP`, `CB_TF_BOT`, `CB_WATCHDOG`, `core/tools/sweep.py`) |
 | Anti-aliasing: SMAA 1x, High, Ultra or Max (off by default), both games, in the menu, the launcher and RecompLauncher | `core/runtime/vk_smaa.c`, `shaders/smaa/` ([iryoku/smaa](https://github.com/iryoku/smaa), MIT) |
+| Launcher in Simplified Chinese (button at the top right) | `launcher/src/lang.cpp`, `lang_zh.inc` (issue #4) |
 | Tropical Freeze game language setting; PlayStation button layout (Automatic picks it for Sony controllers); DualSense HD haptics over USB (experimental) | `core/runtime/settings.c`, `input_sdl.c`, `ov_input.c` (issue #1) |
 
 ## Being worked on

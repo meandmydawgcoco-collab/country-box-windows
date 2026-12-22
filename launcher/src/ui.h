@@ -89,6 +89,7 @@ private:
     };
 
     void draw_header(ImVec2 mn, ImVec2 mx);
+    void draw_language(ImVec2 mx);
     void draw_tabs(float y);
     void draw_games(ImVec2 mn, ImVec2 mx);
     void draw_card(Game &g, ImVec2 mn, ImVec2 mx, bool first);

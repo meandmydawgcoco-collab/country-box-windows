@@ -69,7 +69,7 @@ OpenH264 Video Codec provided by Cisco Systems, Inc. [Licence](core/tools/openh2
 
 **Linux and Steam Deck**
 
-1. Download the AppImage from [Releases](https://github.com/zWalt01/Country-Box/releases) and make it executable.
+1. Download the AppImage from [Releases](https://github.com/meandmydawgcoco-collab/country-box-windows/releases) and make it executable.
    There is also a `.tar.gz` if you prefer not to use AppImages.
 2. Open it, choose **Add your copy**, and point it at your game folder.
 3. Press **PREPARE** — about 9 minutes for *Returns HD* and 2½ for *Tropical Freeze* on an 8-core PC the first time.
@@ -77,7 +77,7 @@ OpenH264 Video Codec provided by Cisco Systems, Inc. [Licence](core/tools/openh2
 
 **Windows** (🧪 experimental)
 
-1. Download the Windows ZIP from [Releases](https://github.com/zWalt01/Country-Box/releases) and extract it anywhere.
+1. Download the Windows ZIP from [Releases](https://github.com/meandmydawgcoco-collab/country-box-windows/releases) and extract it anywhere.
 2. Run `country-box-launcher.exe` and follow the same steps: **Add your copy**, **PREPARE**, **PLAY**. To update Country-Box, extract the
    new ZIP over the folder.
 
@@ -117,7 +117,7 @@ How each number was measured: [docs/TESTING.md](docs/TESTING.md).
 
 I'm Walter, a data science student who wanted to find out how hard a project like this really is. I built it by
 directing AI coding agents and checking every result against real runs — the story is in [ABOUT.md](ABOUT.md).
-Questions and bugs: [Issues](https://github.com/zWalt01/Country-Box/issues).
+Questions and bugs: [Issues](https://github.com/meandmydawgcoco-collab/country-box-windows/issues).
 
 Built on the recompilation core of [Metroid Prime 4 Recomp](https://github.com/jaigner-hub/metroid-prime-4-recomp)
 by Jeff Aigner and the projects behind it — full credits in [docs/CREDITS.md](docs/CREDITS.md).

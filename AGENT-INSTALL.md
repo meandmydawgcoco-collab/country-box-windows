@@ -21,7 +21,7 @@ read its JSON output, and stop to ask the user only where a step says so.
   data folder (`Country-Box-data`, or the folder passed with `--data-dir`) and the folder the user downloaded.
 - Report what failed in plain words, with the launcher's `headline`, `hint` and `log` fields.
 
-**1. Get the launcher.** Download the latest release from <https://github.com/zWalt01/Country-Box/releases>. Pick the
+**1. Get the launcher.** Download the latest release from <https://github.com/meandmydawgcoco-collab/country-box-windows/releases>. Pick the
 one for this machine and work from the folder you saved it in:
 
 | System | File | Command to use as `CB` below |
@@ -95,4 +95,4 @@ it, run `--status` and, if a game asks for it, `--prepare GAME` again. On Window
 over the folder.
 
 **6. If something breaks**, collect the `log` path from the failing step and the output of `--status`, and help the
-user open an issue at <https://github.com/zWalt01/Country-Box/issues>. Never paste anything from the game's files.
+user open an issue at <https://github.com/meandmydawgcoco-collab/country-box-windows/issues>. Never paste anything from the game's files.

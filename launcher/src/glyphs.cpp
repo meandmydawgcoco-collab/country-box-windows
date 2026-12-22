@@ -14,8 +14,9 @@ namespace {
 
 std::set<unsigned> g_wanted;
 // Bounds the font texture and the memory. A screen shows far fewer; when full, the set starts again from what is shown.
-const size_t kMaxWanted = 1000;
+const size_t kMaxWanted = 3000;
 bool g_changed = false;
+bool g_chinese = false;
 
 enum Script { Han = 1, Hangul = 2, Other = 4 };
 
@@ -26,35 +27,41 @@ int script_of(unsigned c) {
 }
 
 // In order of preference: the first font that has a character supplies it.
-struct SystemFont { const char *file; int scripts; };
+// sc: it has Simplified Chinese forms, as the face of that number in the file (-1: it has not)
+struct SystemFont { const char *file; int scripts; int sc = -1; };
 #ifdef _WIN32
 const SystemFont kFonts[] = {
     {"YuGothM.ttc", Han}, {"meiryo.ttc", Han}, {"msgothic.ttc", Han},   // Japanese
-    {"msyh.ttc", Han}, {"simsun.ttc", Han}, {"msjh.ttc", Han},          // Chinese
+    {"msyh.ttc", Han, 0}, {"simsun.ttc", Han, 0}, {"msjh.ttc", Han},          // Chinese
     {"malgun.ttf", Hangul},
     {"segoeui.ttf", Other}, {"tahoma.ttf", Other}, {"arial.ttf", Other}, {"LeelawUI.ttf", Other}, {"seguisym.ttf", Other}, {"seguiemj.ttf", Other},
 };
 #else
 const SystemFont kFonts[] = {
-    {"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", Han | Hangul},      // Debian, Ubuntu
-    {"/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", Han | Hangul},           // Arch, SteamOS
-    {"/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", Han | Hangul},    // Fedora
-    {"/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", Han | Hangul},
+    {"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", Han | Hangul, 2},      // Debian, Ubuntu
+    {"/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", Han | Hangul, 2},           // Arch, SteamOS
+    {"/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", Han | Hangul, 2},    // Fedora
+    {"/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", Han | Hangul, 0},
     {"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", Other},
     {"/usr/share/fonts/TTF/DejaVuSans.ttf", Other},
 };
 #endif
+
+std::string font_path(const std::string &file) {
+#ifdef _WIN32
+    const char *windir = getenv("WINDIR");
+    return std::string(windir ? windir : "C:\\Windows") + "\\Fonts\\" + file;
+#else
+    return file;
+#endif
+}
 
 // A font file's bytes, read once; empty if this system doesn't have it.
 const std::vector<char> &font_bytes(const std::string &file) {
     static std::map<std::string, std::vector<char>> cache;
     auto found = cache.find(file);
     if (found != cache.end()) return found->second;
-    std::string path = file;
-#ifdef _WIN32
-    const char *windir = getenv("WINDIR");
-    path = std::string(windir ? windir : "C:\\Windows") + "\\Fonts\\" + file;
-#endif
+    std::string path = font_path(file);
     std::vector<char> &data = cache[file];
     if (FILE *f = fopen(path.c_str(), "rb")) {
         char buf[65536];
@@ -86,6 +93,20 @@ bool glyphs_changed() {
     return changed;
 }
 
+bool glyphs_pending() { return g_changed; }
+
+void glyphs_chinese(bool on) {
+    if (on != g_chinese) g_changed = true;
+    g_chinese = on;
+}
+
+bool glyphs_have_han() {
+    for (const SystemFont &sf : kFonts)
+        if (sf.sc >= 0)
+            if (FILE *f = fopen(font_path(sf.file).c_str(), "rb")) return fclose(f), true;
+    return false;
+}
+
 void glyphs_merge(float px, const void *builtin, int builtin_size) {
     if (g_wanted.empty()) return;
     // the atlas keeps this pointer until it is built; the set only changes between builds' frames
@@ -105,9 +126,15 @@ void glyphs_merge(float px, const void *builtin, int builtin_size) {
     c.OversampleH = 1;
     c.PixelSnapH = true;
     io.Fonts->AddFontFromMemoryTTF((void *)builtin, builtin_size, px, &c, ranges.Data);
-    for (const SystemFont &sf : kFonts) {
-        if (!(sf.scripts & scripts)) continue;
+    auto add = [&](const SystemFont &sf, int face) {
+        if (!(sf.scripts & scripts)) return;
         const std::vector<char> &data = font_bytes(sf.file);
+        c.FontNo = face;
         if (!data.empty()) io.Fonts->AddFontFromMemoryTTF((void *)data.data(), (int)data.size(), px, &c, ranges.Data);
-    }
+    };
+    if (g_chinese)
+        for (const SystemFont &sf : kFonts)
+            if (sf.sc >= 0) add(sf, sf.sc);
+    for (const SystemFont &sf : kFonts)
+        if (!g_chinese || sf.sc < 0) add(sf, 0);
 }

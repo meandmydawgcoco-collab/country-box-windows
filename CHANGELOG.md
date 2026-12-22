@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.12-win.10 — 2026-12-21
+
+Requested in [#4](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/4).
+
+- **The launcher in Simplified Chinese (简体中文)**: the button at the top right switches between 中文 and English at
+  once, and the choice is kept. On a PC set to Simplified Chinese it starts in Chinese. It covers the launcher's screens,
+  its messages and the descriptions of the game settings; a few rare error details stay in English, and so do the menu
+  inside the game (F1) and the games themselves, which have no Chinese text.
+- **Updates come from this fork**: the launcher's update check, its download page and the README's links still pointed at
+  the original project, whose releases don't have this fork's changes. The check also knows now that win.10 is newer than
+  win.9. If you have win.9 or older, download this version by hand once.
+- New releases are GitHub's "Latest" again; win.8 and win.9 were marked as pre-releases, which hid them.
+
 ## 1.0.12-win.9 — 2026-12-21
 
 Asked for in [#3](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/3) ("new SMAA works but subtle").

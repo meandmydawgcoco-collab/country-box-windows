@@ -311,7 +311,11 @@ jobs:
           sh .github/scripts/release-notes.sh "$VERSION" > notes.md
           flags=
           [ "$DRAFT" = true ] && flags="$flags --draft"
-          case "$VERSION" in *-*) flags="$flags --prerelease" ;; esac
+          # x.y.z-win.N is this fork's normal release: GitHub's "Latest", which the launcher and RecompLauncher ask for
+          case "$VERSION" in
+            *-win.*) flags="$flags --latest" ;;
+            *-*) flags="$flags --prerelease" ;;
+          esac
           # shellcheck disable=SC2086
           gh release create "v$VERSION" dist/* \
             --target "$GITHUB_SHA" \

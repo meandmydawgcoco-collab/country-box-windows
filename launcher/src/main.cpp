@@ -48,6 +48,7 @@
 #include <vector>
 
 #include "glyphs.h"
+#include "lang.h"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
@@ -125,7 +126,7 @@ static void load_fonts(UiFonts &f, float s) {
     f.body = add(24 * s, true);
     f.small = add(19 * s, true);
     f.big = add(29 * s, true);
-    f.title = add(40 * s);
+    f.title = add(40 * s, lang_zh());   // Chinese titles; file names never are one
     f.logo = add(66 * s);
     io.FontDefault = f.body;
 }
@@ -194,6 +195,7 @@ static int run_hub(Library &lib, int w, int h, bool fullscreen, const std::strin
     ImGui_ImplSDL3_InitForSDLRenderer(win, ren);
     ImGui_ImplSDLRenderer3_Init(ren);
 
+    lang_set(update_ini_value(lib.home(), "language"));   // "" = automatic
     Ui ui(lib);
     ui.set_scripted(!auto_steps.empty());
     if (migrate) ui.ask_migration(*migrate);   // the 1.0.7 first-start question (relocate.h)
@@ -210,7 +212,7 @@ static int run_hub(Library &lib, int w, int h, bool fullscreen, const std::strin
         // Idle: wait for input instead of drawing at the display's rate; animate while something moves.
         SDL_Event e;
         bool scripted = step < steps.size();
-        if (!scripted && !ui.busy() && frame > 2) {
+        if (!scripted && !ui.busy() && !glyphs_pending() && frame > 2) {
             if (SDL_WaitEventTimeout(&e, lib.any_running() ? 500 : 50)) {
                 ImGui_ImplSDL3_ProcessEvent(&e);
                 if (e.type == SDL_EVENT_QUIT) running = false;
@@ -269,6 +271,7 @@ static int run_hub(Library &lib, int w, int h, bool fullscreen, const std::strin
                 wait_frames = 2;
                 break;
             }
+            else if (op == "lang" && parts.size() > 1) lang_set(parts[1]);
             else if (op == "settings-game" && parts.size() > 1) ui.select_settings_game(parts[1]);
             else if (op == "update-ask") ui.show_update_ask();
             else if (op == "update-now") ui.start_update();
@@ -304,7 +307,7 @@ static int run_hub(Library &lib, int w, int h, bool fullscreen, const std::strin
             if (save_shot(ren, shot)) printf("shot %s (%dx%d)\n", shot.c_str(), pw, ph);
             else fprintf(stderr, "launcher: screenshot %s failed: %s\n", shot.c_str(), SDL_GetError());
         }
-        SDL_RenderPresent(ren);
+        if (!glyphs_pending()) SDL_RenderPresent(ren);   // characters still to load: show the next frame instead
         frame++;
         if (!steps.empty() && step >= steps.size() && wait_frames <= 0) running = false;
         if (ui.wants_quit()) running = false;   // B on the Games tab, or "Restart now" after an update started the new one

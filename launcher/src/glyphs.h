@@ -12,6 +12,13 @@ inline void glyphs_want(const std::string &s) { glyphs_want(s.c_str()); }
 // True once after new characters were asked for: rebuild the fonts (not between NewFrame and Render).
 bool glyphs_changed();
 
+bool glyphs_pending();   // the same, left as it is: the frame just drawn lacks characters
+
+// Country-Box Windows: the launcher's Chinese (lang.h). With it on, a Chinese font comes before the Japanese ones, whose
+// characters differ or are missing. glyphs_have_han: this system has a font for it.
+void glyphs_chinese(bool on);
+bool glyphs_have_han();
+
 // Merges the wanted characters into the font added last, at px pixels: from the built-in font, then system fonts.
 void glyphs_merge(float px, const void *builtin, int builtin_size);
 
