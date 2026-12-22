@@ -1,5 +1,5 @@
 // Country-Box Windows: SMAA 1x on the present path (gfx_window.c present_image), asked for in RecompLauncher ("we need
-// a SMAA in order to remove those jagged edge"). MP4_SMAA=off|high|ultra (the SMAA presets of the same names), live.
+// a SMAA in order to remove those jagged edge"). MP4_SMAA=off|high|ultra (the SMAA presets of the same names)|max, live.
 //
 // The three passes of the reference implementation (Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro,
 // Diego Gutierrez: https://github.com/iryoku/smaa, MIT, runtime/shaders/smaa/LICENSE.txt), its SMAA.hlsl through the
@@ -9,6 +9,9 @@
 //   2. blending weights: the edges, AreaTex and SearchTex -> weights (RGBA8);
 //   3. neighbourhood blending: the picture through its own view (an sRGB picture is decoded, so the blend is done in
 //      linear light) and the weights -> an image of the picture's size and format (the attachment encodes it again).
+// Max (issue #3) is Ultra and a fourth pass, runtime/shaders/smaa_soften.frag (our own):
+//   4. pixels that stand out from their neighbourhood are blended across their strongest edge: the pixel-wide jaggies of
+//      cut-out leaves and grass, which SMAA leaves alone. Reads 3's result, writes a second image like it.
 // The result takes the picture's place for the rest of the present: FSR (EASU, RCAS, the colour setting) or the
 // bilinear blit, then the host menu. So SMAA works on the image the game finished, its HUD included (the game draws
 // the HUD into it), at the game's render resolution (docked 1080p or handheld 720p), before any scaling, sharpening or
@@ -38,13 +41,14 @@
 #include "smaa_edge_vert_spv.h"
 #include "smaa_neighbor_frag_spv.h"
 #include "smaa_neighbor_vert_spv.h"
+#include "smaa_soften_frag_spv.h"
 
 #define SLOTS 8
 #define TIME_FRAMES 600
-enum { Q_HIGH, Q_ULTRA, NQ };
-enum { I_EDGES, I_WEIGHTS, I_OUT, NI };
+enum { Q_HIGH, Q_ULTRA, Q_MAX, NQ };
+enum { I_EDGES, I_WEIGHTS, I_OUT, I_SOFT, NI };   // I_SOFT: Max's result, made when Max is on
 
-static const char *const q_names[NQ] = {"High", "Ultra"};
+static const char *const q_names[NQ] = {"High", "Ultra", "Max"};
 
 static struct {
     int tried, ok, failed_fmt;
@@ -52,8 +56,8 @@ static struct {
     VkDescriptorSetLayout dsl;
     VkPipelineLayout layout;
     VkSampler sampler;
-    VkPipeline edge[NQ], blend[NQ], neighbor;
-    VkFormat neighbor_fmt;          // the output format the neighbour pipeline was made for
+    VkPipeline edge[NQ], blend[NQ], neighbor, soften;   // edge, blend: High and Ultra (Max uses Ultra's)
+    VkFormat neighbor_fmt;          // the output format the neighbour and soften pipelines were made for
     VkImage lut[2];                 // AreaTex (RG8 160x560), SearchTex (R8 64x16)
     VmaAllocation lut_alloc[2];
     VkImageView lut_view[2];
@@ -63,8 +67,10 @@ static struct {
     VkImage img[NI];
     VmaAllocation alloc[NI];
     VkImageView view[NI];
+    VkImageView out_gamma;          // I_OUT through the picture's non-sRGB twin, for Max's luma
     uint32_t w, h;
     int cw, ch;                     // the picture's crop in them, at the last frame
+    int32_t crop[4];                // its first and last x, y (smaa_soften.frag)
     VkFormat fmt;
     VkImageView src_view[SLOTS][2]; // the gamma (non-sRGB) and linear views each slot's last frame read
     VkQueryPool qp;                 // 2 timestamps per slot
@@ -82,6 +88,7 @@ static int quality(void) {
     if (!v) return -1;
     if (!strcmp(v, "high")) return Q_HIGH;
     if (!strcmp(v, "ultra")) return Q_ULTRA;
+    if (!strcmp(v, "max")) return Q_MAX;
     return -1;
 }
 
@@ -157,6 +164,10 @@ static int make_image(VkCtx *c, VkImage *img, VmaAllocation *alloc, VkImageView 
 }
 
 static void free_image(VkCtx *c, int i) {
+    if (i == I_OUT && S.out_gamma) {
+        vkDestroyImageView(c->device, S.out_gamma, NULL);
+        S.out_gamma = VK_NULL_HANDLE;
+    }
     if (S.view[i]) vkDestroyImageView(c->device, S.view[i], NULL);
     if (S.img[i]) vmaDestroyImage(c->vma, S.img[i], S.alloc[i]);
     S.view[i] = VK_NULL_HANDLE;
@@ -178,7 +189,7 @@ static int init(VkCtx *c) {
     VkDescriptorSetLayoutCreateInfo dci = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
                                            .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR,
                                            .bindingCount = 3, .pBindings = b};
-    VkPushConstantRange pr = {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 16};
+    VkPushConstantRange pr = {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 32};
     VkPipelineLayoutCreateInfo li = {.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1,
                                      .pSetLayouts = &S.dsl, .pushConstantRangeCount = 1, .pPushConstantRanges = &pr};
     // SMAA samples everything bilinearly at level 0 (the reference's LinearSampler); its "point" reads hit texel centres
@@ -242,9 +253,10 @@ static int init(VkCtx *c) {
     return S.ok = 1;
 }
 
-// The edges, weights and output images for a w x h picture of format fmt, and the neighbour pipeline for fmt
-static int ensure_images(VkCtx *c, uint32_t w, uint32_t h, VkFormat fmt) {
-    if (S.img[I_OUT] && S.w == w && S.h == h && S.fmt == fmt) return 1;
+// The edges, weights and output images for a w x h picture of format fmt, and the neighbour pipeline for fmt; with max,
+// also what the fourth pass needs
+static int ensure_images(VkCtx *c, uint32_t w, uint32_t h, VkFormat fmt, VkFormat gamma_fmt, int max) {
+    if (S.img[I_OUT] && (!max || S.img[I_SOFT]) && S.w == w && S.h == h && S.fmt == fmt) return 1;
     if (S.failed_fmt == (int)fmt) return 0;
     // earlier presents may still read the old images: vkDeviceWaitIdle needs every queue externally synchronized,
     // so it holds the queue lock like a submission
@@ -265,19 +277,30 @@ static int ensure_images(VkCtx *c, uint32_t w, uint32_t h, VkFormat fmt) {
     if (S.neighbor && S.neighbor_fmt != fmt) {
         vkDestroyPipeline(c->device, S.neighbor, NULL);
         S.neighbor = VK_NULL_HANDLE;
+        if (S.soften) vkDestroyPipeline(c->device, S.soften, NULL);
+        S.soften = VK_NULL_HANDLE;
     }
     if (!S.neighbor) {
         S.neighbor = make_pipeline(c, smaa_neighbor_vert_spv, sizeof smaa_neighbor_vert_spv, smaa_neighbor_frag_spv,
                                    sizeof smaa_neighbor_frag_spv, fmt);
         S.neighbor_fmt = fmt;
     }
+    if (max && !S.soften)
+        S.soften = make_pipeline(c, smaa_neighbor_vert_spv, sizeof smaa_neighbor_vert_spv, smaa_soften_frag_spv,
+                                 sizeof smaa_soften_frag_spv, fmt);
+    VkImageViewCreateInfo gi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .viewType = VK_IMAGE_VIEW_TYPE_2D,
+                                .format = gamma_fmt, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
     VkImageUsageFlags att = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
     // the output stands in for the game's image: FSR views it in its UNORM twin (MUTABLE_FORMAT), the blit reads it
-    if (!S.neighbor ||
+    if (!S.neighbor || (max && !S.soften) ||
         !make_image(c, &S.img[I_EDGES], &S.alloc[I_EDGES], &S.view[I_EDGES], VK_FORMAT_R8G8_UNORM, w, h, att, 0) ||
         !make_image(c, &S.img[I_WEIGHTS], &S.alloc[I_WEIGHTS], &S.view[I_WEIGHTS], VK_FORMAT_R8G8B8A8_UNORM, w, h, att, 0) ||
         !make_image(c, &S.img[I_OUT], &S.alloc[I_OUT], &S.view[I_OUT], fmt, w, h, att | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-                    VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)) {
+                    VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT) ||
+        (max && (gi.image = S.img[I_OUT],
+                 vkCreateImageView(c->device, &gi, NULL, &S.out_gamma) != VK_SUCCESS ||
+                 !make_image(c, &S.img[I_SOFT], &S.alloc[I_SOFT], &S.view[I_SOFT], fmt, w, h,
+                             att | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT)))) {
         for (int i = 0; i < NI; i++) free_image(c, i);
         S.failed_fmt = (int)fmt;
         rt_log("vk: SMAA off: its %ux%u images could not be created", w, h);
@@ -338,6 +361,7 @@ static void pass(VkCommandBuffer cb, VkPipeline p, VkImageView target, int clear
     rec_push(S.push, cb, VK_PIPELINE_BIND_POINT_GRAPHICS, S.layout, 0, (uint32_t)n, w);
     float metrics[4] = {1.0f / (float)S.w, 1.0f / (float)S.h, (float)S.w, (float)S.h};
     vkCmdPushConstants(cb, S.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof metrics, metrics);
+    vkCmdPushConstants(cb, S.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16, sizeof S.crop, S.crop);
     VkViewport vp = {0, 0, (float)S.w, (float)S.h, 0, 1};
     vkCmdSetViewport(cb, 0, 1, &vp);
     vkCmdSetScissor(cb, 0, 1, scissor);
@@ -368,7 +392,7 @@ VkImage vk_smaa_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat 
     if (q < 0 || !src || w <= 0 || h <= 0 || !fmt) return VK_NULL_HANDLE;
     VkCtx *c = vk_ctx();
     if (!S.tried) init(c);
-    if (!S.ok || !ensure_images(c, (uint32_t)w, (uint32_t)h, fmt)) return VK_NULL_HANDLE;
+    if (!S.ok || !ensure_images(c, (uint32_t)w, (uint32_t)h, fmt, gamma_fmt, q == Q_MAX)) return VK_NULL_HANDLE;
     slot %= SLOTS;
     // the gamma view (edge detection) and the picture's own view (the blend); one view when they are the same format
     for (int i = 0; i < 2; i++) {
@@ -388,6 +412,8 @@ VkImage vk_smaa_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat 
         }
     }
     S.cw = crop[2], S.ch = crop[3];
+    S.crop[0] = crop[0], S.crop[1] = crop[1], S.crop[2] = crop[0] + crop[2] - 1, S.crop[3] = crop[1] + crop[3] - 1;
+    int preset = q == Q_MAX ? Q_ULTRA : q;
     VkImageView gamma = S.src_view[slot][0], linear = S.src_view[slot][views - 1];
     if (S.logged != q + 1) {   // once per preset change
         S.logged = q + 1;
@@ -409,22 +435,30 @@ VkImage vk_smaa_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat 
     // finish before this frame writes them
     barrier(cb, src, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, ALL, VK_ACCESS_2_MEMORY_WRITE_BIT, FS, RD);
     for (int i = 0; i < NI; i++)
-        barrier(cb, S.img[i], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, ALL, 0, OUT, WR);
+        if (S.img[i]) barrier(cb, S.img[i], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, ALL, 0, OUT, WR);
     // the edges and weights only where the picture is (its crop), cleared everywhere; the blend over the whole image
     // (no weights outside the crop: a copy there)
     VkRect2D in_crop = {{crop[0], crop[1]}, {(uint32_t)crop[2], (uint32_t)crop[3]}}, all = {{0, 0}, {S.w, S.h}};
     VkImageLayout gen = VK_IMAGE_LAYOUT_GENERAL, ro = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    pass(cb, S.edge[q], S.view[I_EDGES], 1, &in_crop, 1, &gamma, &gen);
+    pass(cb, S.edge[preset], S.view[I_EDGES], 1, &in_crop, 1, &gamma, &gen);
     barrier(cb, S.img[I_EDGES], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, ro, OUT, WR, FS, RD);
     VkImageView bin[3] = {S.view[I_EDGES], S.lut_view[0], S.lut_view[1]};
     VkImageLayout bl[3] = {ro, ro, ro};
-    pass(cb, S.blend[q], S.view[I_WEIGHTS], 1, &in_crop, 3, bin, bl);
+    pass(cb, S.blend[preset], S.view[I_WEIGHTS], 1, &in_crop, 3, bin, bl);
     barrier(cb, S.img[I_WEIGHTS], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, ro, OUT, WR, FS, RD);
     VkImageView nin[2] = {linear, S.view[I_WEIGHTS]};
     VkImageLayout nl[2] = {gen, ro};
     pass(cb, S.neighbor, S.view[I_OUT], 0, &all, 2, nin, nl);
+    int out = I_OUT;
+    if (q == Q_MAX) {
+        out = I_SOFT;
+        barrier(cb, S.img[I_OUT], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, ro, OUT, WR, FS, RD);
+        VkImageView sin[2] = {S.out_gamma, S.view[I_OUT]};
+        VkImageLayout sl[2] = {ro, ro};
+        pass(cb, S.soften, S.view[I_SOFT], 0, &all, 2, sin, sl);
+    }
     // the result is read in GENERAL by FSR (compute) or the blit (transfer), like the game's image
-    barrier(cb, S.img[I_OUT], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, gen, OUT, WR, ALL,
+    barrier(cb, S.img[out], VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, gen, OUT, WR, ALL,
             VK_ACCESS_2_SHADER_SAMPLED_READ_BIT | VK_ACCESS_2_TRANSFER_READ_BIT);
     // later submissions that write the source wait for these reads
     barrier(cb, src, gen, gen, FS, 0, ALL, 0);
@@ -433,7 +467,7 @@ VkImage vk_smaa_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat 
         S.q_pending[slot] = 1;
         S.q_quality[slot] = q;
     }
-    return S.img[I_OUT];
+    return S.img[out];
 }
 
 void vk_smaa_release(void) {
@@ -453,6 +487,7 @@ void vk_smaa_release(void) {
         if (S.blend[q]) vkDestroyPipeline(c->device, S.blend[q], NULL);
     }
     if (S.neighbor) vkDestroyPipeline(c->device, S.neighbor, NULL);
+    if (S.soften) vkDestroyPipeline(c->device, S.soften, NULL);
     if (S.qp) vkDestroyQueryPool(c->device, S.qp, NULL);
     if (S.sampler) vkDestroySampler(c->device, S.sampler, NULL);
     if (S.layout) vkDestroyPipelineLayout(c->device, S.layout, NULL);

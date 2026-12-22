@@ -25,8 +25,9 @@
 # gpu_index = 0
 # Anisotropic filtering for mipmapped world textures. game keeps the original filters. 2, 4, 8 and 16 apply after restart.
 # anisotropy = game
-# Anti-aliasing: off, high or ultra (SMAA 1x with the reference's High or Ultra preset) on the game's finished picture,
-# before scaling, sharpening and colour. Applies at once.
+# Anti-aliasing: off, high or ultra (SMAA 1x with the reference's High or Ultra preset) or max (Ultra, then a pass that
+# softens pixel-wide jaggies such as leaves and grass, and no sharpening) on the game's finished picture, before scaling,
+# sharpening and colour. Applies at once.
 # smaa = off
 
 [language]

@@ -82,6 +82,7 @@ static const SettingOption o_color[] = {   // Country-Box Windows: vk_fsr.c, sha
 // Country-Box Windows: SMAA 1x on the finished picture (vk_smaa.c), the reference's High and Ultra presets
 static const SettingOption o_smaa[] = {
     OPT("off", "off", UI_MENU_OFF), OPT("high", "high", UI_SET_SMAA_HIGH), OPT("ultra", "ultra", UI_SET_SMAA_ULTRA),
+    OPT("max", "max", UI_SET_SMAA_MAX),
 };
 static const SettingOption o_on_off[] = {OPT("off", "0", UI_MENU_OFF), OPT("on", "1", UI_MENU_ON)};
 static const SettingOption o_speakers[] = {
@@ -169,6 +170,7 @@ static const struct { const char *key, *text; } shorts[] = {
     {"video.aspect", "SHAPE"}, {"video.aspect=fit", "BARS"}, {"video.aspect=stretch", "FILL"}, {"video.aspect=native", "16:10"},
     {"video.anisotropy", "TEXTURES"}, {"video.anisotropy=game", "GAME"}, {"video.antialiasing", "SMAA"},
     {"video.antialiasing=off", "OFF"}, {"video.antialiasing=high", "HIGH"}, {"video.antialiasing=ultra", "ULTRA"},
+    {"video.antialiasing=max", "MAX"},
     {"video.color", "COLOUR"},
     {"video.color=game", "GAME"}, {"video.color=warm", "WARM"}, {"video.color=vivid", "VIVID"},
     {"video.color=protanopia", "PROT"}, {"video.color=deuteranopia", "DEUT"}, {"video.color=tritanopia", "TRIT"}, {"video.vsync", "VSYNC"},

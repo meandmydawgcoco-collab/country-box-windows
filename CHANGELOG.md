@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.12-win.9 — 2026-12-21
+
+Asked for in [#3](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/3) ("new SMAA works but subtle").
+
+- **SMAA Max**, a new and much stronger anti-aliasing choice (Screen tab of the in-game menu, the launcher and
+  RecompLauncher, both games). It is SMAA Ultra, then a pass that softens the pixel-wide jaggies SMAA leaves alone (the
+  ragged outline of leaves and grass), and it leaves the sharpening out. Stored in `mp4.ini` as `smaa = max`.
+- Why High and Ultra looked subtle: the game's picture is sharpened after them (Sharpness, 80 % by default), which
+  hardens the edges again. They still follow your Sharpness setting; lower it, or set it to 0, for smoother edges.
+- Tested on an RX 6550M laptop at 1920x1080 with the default settings, one scene in a level of each game. Hard
+  stair-steps on screen (a luma step of 0.3 or more), Off / Ultra / Max: Tropical Freeze 8008 / 5349 / 2514, Returns HD
+  8835 / 5620 / 1885. Max costs about 2.9 ms of GPU time per frame there (Ultra about 2.2 ms); 60 fps kept.
+- Max gives a softer picture, text and hearts included. For a crisper one stay with High or Ultra.
+
 ## 1.0.12-win.8 — 2026-12-19
 
 Asked for in RecompLauncher ("we need a SMAA in order to remove those jagged edge").

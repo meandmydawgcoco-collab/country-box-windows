@@ -232,7 +232,7 @@
       "label": "Anti-aliasing",
       "group": "Returns HD",
       "in": "dkcrhd",
-      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time.",
+      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time; Max is the strongest: it also softens leaves and grass and turns the sharpening off.",
       "choices": [
         {
           "label": "Off",
@@ -250,6 +250,12 @@
           "label": "SMAA (Ultra)",
           "set": {
             "smaa": "ultra"
+          }
+        },
+        {
+          "label": "SMAA (Max)",
+          "set": {
+            "smaa": "max"
           }
         }
       ],
@@ -436,7 +442,7 @@
       "label": "Anti-aliasing",
       "group": "Tropical Freeze",
       "in": "dkctf",
-      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time.",
+      "help": "SMAA smooths jagged edges. High is the usual quality; Ultra finds fainter edges and costs a little more GPU time; Max is the strongest: it also softens leaves and grass and turns the sharpening off.",
       "choices": [
         {
           "label": "Off",
@@ -454,6 +460,12 @@
           "label": "SMAA (Ultra)",
           "set": {
             "smaa": "ultra"
+          }
+        },
+        {
+          "label": "SMAA (Max)",
+          "set": {
+            "smaa": "max"
           }
         }
       ],

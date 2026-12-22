@@ -176,6 +176,9 @@ int vk_fsr_record(VkCommandBuffer cb, unsigned slot, VkImage src, VkFormat fmt, 
     int sharp = cfg_int("MP4_SHARPNESS");
     if (sharp < 0) sharp = 0;
     if (sharp > 100) sharp = 100;
+    // Country-Box Windows: SMAA Max (vk_smaa.c) goes without the sharpening, which runs after it and hardens the edges
+    // again: at the default 80 more hard steps were left after SMAA Ultra than in the game's own picture
+    if (!strcmp(cfg_value("MP4_SMAA"), "max")) sharp = 0;
     // Country-Box: at 1:1 (the window as large as the game's picture) FSR still runs when sharpening is on: EASU
     // copies, RCAS sharpens, so the sharpness setting works at native size too. Smaller windows take the blit.
     // Country-Box: a slight enlargement takes the blit too. EASU at under 1.25x (the Steam Deck: 1280x720 stretched to

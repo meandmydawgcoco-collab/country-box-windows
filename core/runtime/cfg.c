@@ -103,7 +103,7 @@ static const CfgMeta metas[] = {
     {"ASPECT", "fit", "fit|stretch|native", LIVE},
     {"ANISOTROPY", "game", "game|2|4|8|16", RESTART},
     {"COLOR", "game", "game|warm|vivid|protanopia|deuteranopia|tritanopia", LIVE},   // Country-Box Windows: vk_fsr.c
-    {"SMAA", "off", "off|high|ultra", LIVE},   // Country-Box Windows: vk_smaa.c
+    {"SMAA", "off", "off|high|ultra|max", LIVE},   // Country-Box Windows: vk_smaa.c
     // Game
     {"FPS_LIMIT", "60", "30|60|90|120|144|display", LIVE}, {"FPS60", "1", "0|1", LIVE},
     {"REFRESH", "60", "60|90|variable", LIVE},   // Country-Box: settings.c video.refresh
