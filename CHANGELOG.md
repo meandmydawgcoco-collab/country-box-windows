@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.12-win.11 — 2026-12-23
+
+Reported in [#5](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/5).
+
+- **BINARY_LICENSE.txt no longer opens while you play.** The game reads your controller even when another window has the
+  focus, so when Windows left the focus on the launcher behind the game, your button presses worked its menus too: the
+  shoulder buttons went to the About tab and A pressed "OpenH264 licence", which opens that text file. While a game runs,
+  the launcher now ignores the controller, the keyboard and the mouse; it takes them again when the game closes.
+
 ## 1.0.12-win.10 — 2026-12-21
 
 Requested in [#4](https://github.com/meandmydawgcoco-collab/country-box-windows/issues/4).
